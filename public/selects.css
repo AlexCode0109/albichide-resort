@@ -1,0 +1,79 @@
+/* Match the option foreground and surface in browsers that draw native menus. */
+select option, select optgroup {
+  background-color: var(--surface);
+  color: var(--ink);
+}
+select option:disabled, select optgroup:disabled { color: var(--muted); }
+
+select:focus-visible,
+.booking-bar select:focus-visible {
+  outline: 2px solid var(--copper);
+  outline-offset: 2px;
+}
+select:enabled { cursor: pointer; }
+
+/* Style the native picker where supported and keep its built-in form behavior. */
+@supports (appearance: base-select) and selector(::picker(select)) {
+  select:not([multiple], [size]),
+  select:not([multiple], [size])::picker(select) {
+    appearance: base-select;
+  }
+
+  select:not([multiple], [size]) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-inline-size: 0;
+  }
+  select::picker-icon {
+    color: var(--ink);
+    margin-inline-start: auto;
+    flex: none;
+  }
+  select::picker(select) {
+    margin-block: 5px;
+    max-block-size: min(28rem, 55dvh);
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 6px 18px #10291e22;
+    overscroll-behavior: contain;
+  }
+
+  select:not([multiple], [size]) option {
+    min-block-size: 36px;
+    padding: 7px 10px;
+    border-radius: 5px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+  }
+  select:not([multiple], [size]) option:checked {
+    background: var(--surface-soft);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  select:not([multiple], [size]) option::checkmark { color: var(--copper); }
+  select:not([multiple], [size]) option:focus-visible {
+    outline: 2px solid var(--copper);
+    outline-offset: -2px;
+  }
+  @media (hover: hover) {
+    select:not([multiple], [size]) option:enabled:hover {
+      background: var(--surface-soft);
+      cursor: pointer;
+    }
+  }
+  @media (pointer: coarse) {
+    select:not([multiple], [size]) option { min-block-size: 44px; }
+  }
+  @media (max-width: 640px) {
+    select::picker(select) { max-block-size: min(22rem, 40dvh); }
+  }
+  @media (forced-colors: active) {
+    select:not([multiple], [size]) option:checked { outline: 1px solid SelectedItem; outline-offset: -1px; }
+    select:not([multiple], [size]) option::checkmark { color: CanvasText; }
+  }
+}
