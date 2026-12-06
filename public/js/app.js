@@ -2,6 +2,7 @@ import { frontDeskGroups, cleaningQueue } from "./operations.js";
 import { MAP_PLACES, renderMapPreview, renderResortMap } from "./resort-map.js";
 import { createResortNavigation, resortSectionForHash } from "./navigation.js";
 import { matchBookingRoom, familyMattressRequired } from "./booking.js";
+import { createSouvenirShop } from "./souvenir-shop.js";
 import { mountResortGallery } from "./resort-gallery.js?v=1.7.1";
 import { RELEASE } from "./release.js?v=1.7.1";
 import {
@@ -131,6 +132,17 @@ const e = (v) =>
         c
       ],
   );
+const souvenirShop = createSouvenirShop({
+  state: () => state,
+  money,
+  e,
+  onCharge: (reservationId, payload) =>
+    api(`/reservations/${reservationId}/charge`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  onRefresh: () => refresh(),
+});
 const date = (v, opts = { month: "short", day: "numeric" }) =>
   new Intl.DateTimeFormat("en-PH", opts).format(new Date(v + "T12:00:00Z"));
 const initials = (n) =>
@@ -338,7 +350,7 @@ function render() {
           )
           .join("")}</nav></div>`
       : ""
-  }<div class="sidebar-bottom"><div class="help-card">${icon("info")}<div><strong>Your resort, connected</strong><p>Reservations · Stays · Hospitality</p></div></div><button class="profile" data-action="account"><span class="avatar">${e(initials(user.name))}</span><span><strong>${e(user.name)}</strong><small>${e(user.role)}</small></span>${icon("down")}</button></div></aside><div class="main-shell"><header class="topbar"><div class="breadcrumb"><button class="icon-btn mobile-menu" data-action="mobile-menu" aria-label="Toggle navigation">${icon("menu")}</button><span>${staff() ? "Workspace" : "Guest portal"}</span>${icon("chevron")}<strong>${e(title)}</strong></div><div class="topbar-right"><a class="workspace-resort-link" href="#resort">View resort</a>${button("Help", "help", "", "secondary", "info")}${themeButton()}<span class="today">${icon("calendar")}${date(today(), { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</span><span class="top-divider"></span><button class="avatar small profile-trigger" data-action="account" aria-label="Open account menu" title="Account and sign out">${e(initials(user.name))}</button></div></header><main class="main-content"><div class="page-heading"><div><p class="eyebrow">${e(title.toUpperCase())}</p><h1>${heading}</h1><p class="muted">${{ bar: "Purchases charged to a room appear on the guest’s bill.", restaurant: "Purchases charged to a room appear on the guest’s bill.", souvenir: "Purchases charged to a room appear on the guest’s bill.", dashboard: staff() ? "Here’s today’s resort activity." : "Book your stay, settle your deposit, and leave the rest to us.", reservations: "Find a booking, check its deposit, or welcome a new guest.", stays: "Manage today’s arrivals, in-house guests, and departures.", rooms: "Air-conditioned comfort or a naturally ventilated room.", payments: "Verify payments, check balances, and print receipts.", reports: "View payments received and booked stays.", team: "Add staff and manage their access.", settings: "Set guest payment instructions, contact details, and cancellation terms." }[page]}</p></div>${salesPages.includes(page) || page === "settings" ? "" : page === "team" ? button("Add team member", "new-user", "", "primary", "plus") : page === "reports" ? button("Print report", "print-report", "", "secondary", "print") : button(staff() ? "New reservation" : "Book a stay", "new-booking", "", "primary", "plus")}</div>${{ bar: outletPlaceholder, restaurant: outletPlaceholder, souvenir: outletPlaceholder, dashboard: dashboard, reservations: reservationsPage, stays: staysPage, rooms: roomsPage, payments: paymentsPage, reports: reportsPage, team: teamPage, settings: settingsPage }[page]()}<footer class="page-footer"><span>Albichide <span class="footer-dot">·</span> A little care in every stay.</span><span>Resort management ${icon("wave")}</span></footer></main></div></div>`;
+  }<div class="sidebar-bottom"><div class="help-card">${icon("info")}<div><strong>Your resort, connected</strong><p>Reservations · Stays · Hospitality</p></div></div><button class="profile" data-action="account"><span class="avatar">${e(initials(user.name))}</span><span><strong>${e(user.name)}</strong><small>${e(user.role)}</small></span>${icon("down")}</button></div></aside><div class="main-shell"><header class="topbar"><div class="breadcrumb"><button class="icon-btn mobile-menu" data-action="mobile-menu" aria-label="Toggle navigation">${icon("menu")}</button><span>${staff() ? "Workspace" : "Guest portal"}</span>${icon("chevron")}<strong>${e(title)}</strong></div><div class="topbar-right"><a class="workspace-resort-link" href="#resort">View resort</a>${button("Help", "help", "", "secondary", "info")}${themeButton()}<span class="today">${icon("calendar")}${date(today(), { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</span><span class="top-divider"></span><button class="avatar small profile-trigger" data-action="account" aria-label="Open account menu" title="Account and sign out">${e(initials(user.name))}</button></div></header><main class="main-content"><div class="page-heading"><div><p class="eyebrow">${e(title.toUpperCase())}</p><h1>${heading}</h1><p class="muted">${{ bar: "Purchases charged to a room appear on the guest’s bill.", restaurant: "Purchases charged to a room appear on the guest’s bill.", souvenir: "Purchases charged to a room appear on the guest’s bill.", dashboard: staff() ? "Here’s today’s resort activity." : "Book your stay, settle your deposit, and leave the rest to us.", reservations: "Find a booking, check its deposit, or welcome a new guest.", stays: "Manage today’s arrivals, in-house guests, and departures.", rooms: "Air-conditioned comfort or a naturally ventilated room.", payments: "Verify payments, check balances, and print receipts.", reports: "View payments received and booked stays.", team: "Add staff and manage their access.", settings: "Set guest payment instructions, contact details, and cancellation terms." }[page]}</p></div>${salesPages.includes(page) || page === "settings" ? "" : page === "team" ? button("Add team member", "new-user", "", "primary", "plus") : page === "reports" ? button("Print report", "print-report", "", "secondary", "print") : button(staff() ? "New reservation" : "Book a stay", "new-booking", "", "primary", "plus")}</div>${{ bar: outletPlaceholder, restaurant: outletPlaceholder, souvenir: () => souvenirShop.render(), dashboard: dashboard, reservations: reservationsPage, stays: staysPage, rooms: roomsPage, payments: paymentsPage, reports: reportsPage, team: teamPage, settings: settingsPage }[page]()}<footer class="page-footer"><span>Albichide <span class="footer-dot">·</span> A little care in every stay.</span><span>Resort management ${icon("wave")}</span></footer></main></div></div>`;
   prepareForms(app);
   enterPortal("workspace");
 }
@@ -1051,6 +1063,7 @@ function csv(name, rows) {
 }
 
 document.addEventListener("click", async (event) => {
+  if (await souvenirShop.handleClick(event, render)) return;
   const b = event.target.closest("[data-action]");
   if (!b) return;
   const action = b.dataset.action,
@@ -1296,6 +1309,7 @@ document.addEventListener("click", async (event) => {
   }
 });
 document.addEventListener("submit", async (event) => {
+  if (await souvenirShop.handleSubmit(event, render)) return;
   const form = event.target;
   if (!(form instanceof HTMLFormElement)) return;
   event.preventDefault();
@@ -1414,6 +1428,7 @@ document.addEventListener(
   true,
 );
 document.addEventListener("input", (event) => {
+  if (souvenirShop.handleInput(event, render)) return;
   const form = event.target.form;
   if (form?.id === "resort-search") {
     ++searchRequest;
