@@ -2,9 +2,13 @@ import { frontDeskGroups, cleaningQueue } from "./operations.js";
 import { MAP_PLACES, renderMapPreview, renderResortMap } from "./resort-map.js";
 import { createResortNavigation, resortSectionForHash } from "./navigation.js";
 import { matchBookingRoom, familyMattressRequired } from "./booking.js";
-import { createSouvenirShop } from "./souvenir-shop.js";
-import { mountResortGallery } from "./resort-gallery.js?v=1.7.1";
-import { RELEASE } from "./release.js?v=1.7.1";
+import { publicOutletMarkup } from "./resort-extras.js";
+import { buildReport, reportAnalytics, reportRange } from "./reports.js";
+import { OUTLETS, DEPARTMENTS, isFrontDesk, isHousekeeping, canRunOutlet, expiryOf, splitShares } from "./workflows.js";
+import { outletWorkspace, productForm, saleForm, reverseForm, amendForm, groupForm, calendarMarkup,
+  splitForm, splitSummary, maintenanceMarkup, maintenanceForm, preArrivalForm, formError as errorMarkup } from "./desk-tools.js";
+import { mountResortGallery } from "./resort-gallery.js?v=1.8.0";
+import { RELEASE } from "./release.js?v=1.8.0";
 import {
   renderResort,
   guestHeader,
@@ -14,6 +18,7 @@ import {
   defaultStaySearch,
   normalizeStaySearch,
   ROOM_CATEGORIES,
+  ROOM_STYLES,
   validateStaySearch,
 } from "./editorial.js";
 import {
@@ -37,6 +42,10 @@ let state,
   user,
   setupRequired = null,
   canCreateFirstAdmin = false,
+  ownerSetupCodeRequired = false,
+  mailAvailable = false,
+  calendarStart = today(),
+  lastRefresh = 0,
   query = "",
   roomFilter = "All rooms",
   deskFilter = "all",
@@ -75,7 +84,7 @@ const receptionContact = () =>
 
 let page = location.hash.slice(1) || "dashboard",
   authTab = "login";
-const salesPages = ["bar", "restaurant", "souvenir"];
+const salesPages = Object.keys(OUTLETS);
 const roomImages = {
   Single: "single",
   "Double / Couple": "double",
@@ -132,17 +141,6 @@ const e = (v) =>
         c
       ],
   );
-const souvenirShop = createSouvenirShop({
-  state: () => state,
-  money,
-  e,
-  onCharge: (reservationId, payload) =>
-    api(`/reservations/${reservationId}/charge`, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  onRefresh: () => refresh(),
-});
 const date = (v, opts = { month: "short", day: "numeric" }) =>
   new Intl.DateTimeFormat("en-PH", opts).format(new Date(v + "T12:00:00Z"));
 const initials = (n) =>
@@ -156,7 +154,7 @@ const staff = () => !!user && user.role !== "Guest",
 const roomOf = (r) => state.rooms.find((x) => x.id === r.roomId);
 const booking = (id) => state.reservations.find((r) => r.id === id);
 const pill = (status) =>
-  `<span class="pill ${{ Confirmed: "blue", "Pending deposit": "amber", "Checked in": "green", "Checked out": "gray", Cancelled: "red", "No-show": "red", Ready: "green", Housekeeping: "amber", Maintenance: "gray", Approved: "green", Pending: "amber", Rejected: "red" }[status] || "gray"}">${e(status)}</span>`;
+  `<span class="pill ${{ Confirmed: "blue", "Pending deposit": "amber", "Checked in": "green", "Checked out": "gray", Cancelled: "red", "No-show": "red", Ready: "green", Housekeeping: "amber", Cleaning: "amber", Inspection: "blue", Expired: "gray", Maintenance: "gray", Approved: "green", Pending: "amber", Rejected: "red" }[status] || "gray"}">${e(status)}</span>`;
 const empty = (title, detail = "") =>
   `<div class="empty">${icon("calendar")}<strong>${e(title)}</strong><span>${e(detail)}</span></div>`;
 const button = (text, action, id = "", cls = "primary", ico = "") =>
@@ -203,6 +201,7 @@ async function refresh({background = false} = {}) {
   const nextState = await api("/state");
   if (!user || user.id !== sessionUser) return;
   state = nextState;
+  lastRefresh = Date.now();
   if (admin()) users = (await api("/users")).users;
   if (searchChecked) {
     const search = { ...staySearch };
@@ -240,14 +239,14 @@ function formError(err) {
 }
 function renderSetup() {
   authTab = "register";
-  app.innerHTML = `<main class="auth-layout"><div class="auth-theme">${themeButton()}</div><section class="auth-image"><div class="brand brand-light">${icon("wave")}<span>Albichide<small>RESORT & RETREAT</small></span></div><div class="auth-story"><span class="glass-tag">OWNER SETUP</span><h1>Welcome to<br>Albichide.</h1></div></section><section class="auth-panel"><div class="auth-form-wrap"><p class="eyebrow">FIRST-TIME SETUP</p><h2>Set up Albichide</h2><p class="muted">Create the first administrator account to set up your resort.</p><div class="notice"><p>The resort opens for browsing after you create the first admin account.</p></div><form id="auth-form" class="setup-form"><p class="form-error" role="alert" hidden></p><label>Full name<input name="name" required maxlength="80" autocomplete="name" placeholder="Your full name"></label><label>Mobile number<input name="phone" type="tel" required maxlength="40" autocomplete="tel" placeholder="09XX XXX XXXX"></label><label>Email address<input name="email" type="email" required maxlength="150" autocomplete="username" placeholder="you@example.com"></label><label>Create password<input name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="At least 10 characters"></label><button class="btn primary full" type="submit">Create administrator account</button></form></div><p class="auth-copyright">Albichide Resort · First-time setup</p></section></main>`;
+  app.innerHTML = `<main class="auth-layout"><div class="auth-theme">${themeButton()}</div><section class="auth-image"><div class="brand brand-light">${icon("wave")}<span>Albichide<small>RESORT & RETREAT</small></span></div><div class="auth-story"><span class="glass-tag">OWNER SETUP</span><h1>Welcome to<br>Albichide.</h1></div></section><section class="auth-panel"><div class="auth-form-wrap"><p class="eyebrow">FIRST-TIME SETUP</p><h2>Set up Albichide</h2><p class="muted">Create the first administrator account to set up your resort.</p><div class="notice"><p>The resort opens for browsing after you create the first admin account.</p></div><form id="auth-form" class="setup-form"><p class="form-error" role="alert" hidden></p><label>Full name<input name="name" required maxlength="80" autocomplete="name" placeholder="Your full name"></label><label>Mobile number<input name="phone" type="tel" required maxlength="40" autocomplete="tel" placeholder="09XX XXX XXXX"></label><label>Email address<input name="email" type="email" required maxlength="150" autocomplete="username" placeholder="you@example.com"></label><label>Create password<input name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="At least 10 characters"></label>${ownerSetupCodeRequired ? '<label>Owner setup code<input name="ownerSetupCode" type="password" maxlength="200" required autocomplete="off"></label>' : ""}<button class="btn primary full" type="submit">Create administrator account</button></form></div><p class="auth-copyright">Albichide Resort · First-time setup</p></section></main>`;
 }
 function renderAuth() {
   if (setupRequired) {
     renderSetup();
     return;
   }
-  app.innerHTML = `<main class="auth-layout"><div class="auth-theme"><a class="auth-back" href="#resort">Back to the resort</a>${themeButton()}</div><section class="auth-image"><a class="brand brand-light" href="#resort">${icon("wave")}<span>Albichide<small>RESORT & RETREAT</small></span></a><div class="auth-story"><h1>Welcome to<br>Albichide.</h1></div></section><section class="auth-panel"><div class="auth-form-wrap"><div class="auth-welcome">${icon("wave")}<span>WELCOME TO ALBICHIDE</span></div><h2>${authTab === "register" ? "Welcome to Albichide." : "Welcome back."}</h2><p class="muted">${authTab === "register" ? "Create a guest account to book and manage your stay." : "Sign in to continue."}</p><div class="auth-tabs"><button data-action="auth-login" class="${authTab === "login" ? "active" : ""}">Sign in</button><button data-action="auth-register" class="${authTab === "register" ? "active" : ""}">Create guest account</button></div><form id="auth-form"><p class="form-error" role="alert" hidden></p>${authTab === "register" ? '<label>Full name<input name="name" required maxlength="80" autocomplete="name" placeholder="Your full name"></label><label>Mobile number<input name="phone" type="tel" required maxlength="40" autocomplete="tel" placeholder="09XX XXX XXXX"></label>' : ""}<label>Email address<input name="email" type="email" required maxlength="150" autocomplete="username" placeholder="you@example.com"></label><label>Password<input name="password" type="password" required minlength="10" maxlength="128" autocomplete="${authTab === "register" ? "new-password" : "current-password"}" placeholder="${authTab === "register" ? "At least 10 characters" : "Your password"}"></label><button class="btn primary full" type="submit">${authTab === "register" ? "Create account" : "Sign in"}</button></form></div><p class="auth-copyright">© ${new Date().getFullYear()} Albichide Resort</p></section></main>`;
+  app.innerHTML = `<main class="auth-layout"><div class="auth-theme"><a class="auth-back" href="#resort">Back to the resort</a>${themeButton()}</div><section class="auth-image"><a class="brand brand-light" href="#resort">${icon("wave")}<span>Albichide<small>RESORT & RETREAT</small></span></a><div class="auth-story"><h1>Welcome to<br>Albichide.</h1></div></section><section class="auth-panel"><div class="auth-form-wrap"><div class="auth-welcome">${icon("wave")}<span>WELCOME TO ALBICHIDE</span></div><h2>${authTab === "register" ? "Welcome to Albichide." : "Welcome back."}</h2><p class="muted">${authTab === "register" ? "Create a guest account to book and manage your stay." : "Sign in to continue."}</p><div class="auth-tabs"><button data-action="auth-login" class="${authTab === "login" ? "active" : ""}">Sign in</button><button data-action="auth-register" class="${authTab === "register" ? "active" : ""}">Create guest account</button></div><form id="auth-form"><p class="form-error" role="alert" hidden></p>${authTab === "register" ? '<label>Full name<input name="name" required maxlength="80" autocomplete="name" placeholder="Your full name"></label><label>Mobile number<input name="phone" type="tel" required maxlength="40" autocomplete="tel" placeholder="09XX XXX XXXX"></label>' : ""}<label>Email address<input name="email" type="email" required maxlength="150" autocomplete="username" placeholder="you@example.com"></label><label>Password<input name="password" type="password" required minlength="10" maxlength="128" autocomplete="${authTab === "register" ? "new-password" : "current-password"}" placeholder="${authTab === "register" ? "At least 10 characters" : "Your password"}"></label><button class="btn primary full" type="submit">${authTab === "register" ? "Create account" : "Sign in"}</button></form>${mailAvailable && authTab !== "register" ? button("Forgot password?", "recover-password", "", "secondary") : ""}</div><p class="auth-copyright">© ${new Date().getFullYear()} Albichide Resort</p></section></main>`;
 }
 const navItems = () =>
   staff()
@@ -260,6 +259,8 @@ const navItems = () =>
         ["stays", "key", "Front desk"],
         ["rooms", "bed", "Rooms"],
         ["payments", "wallet", "Billing & receipts"],
+        ["calendar", "calendar", "Booking calendar"],
+        ["maintenance", "info", "Maintenance"],
         ...(admin()
           ? [
               ["reports", "chart", "Reports"],
@@ -267,7 +268,8 @@ const navItems = () =>
               ["settings", "info", "Resort settings"],
             ]
           : []),
-      ]
+      ].filter(([id]) => salesPages.includes(id) ? canRunOutlet(user, id) :
+        ["rooms", "maintenance"].includes(id) ? isHousekeeping(user) : isFrontDesk(user))
     : [
         ["dashboard", "dashboard", "Explore & book"],
         ["reservations", "calendar", "My reservations"],
@@ -289,7 +291,7 @@ function render() {
   if (setupRequired === null) return;
   if (setupRequired) {
     if (canCreateFirstAdmin) renderSetup();
-    else app.innerHTML = `<main class="connection-error"><h1>Albichide is temporarily closed.</h1><p>The resort owner needs to restore administrator access before the site can reopen.</p>${button("Check again", "reload", "", "primary")}</main>`;
+    else app.innerHTML = `<main class="connection-error"><h1>Albichide is temporarily closed.</h1><p>The resort owner must configure the owner setup code or restore administrator access before opening.</p>${button("Check again", "reload", "", "primary")}</main>`;
     prepareForms(app);
     return;
   }
@@ -315,7 +317,7 @@ function render() {
   }
 
   const nav = navItems();
-  if (!nav.some((x) => x[0] === page)) page = "dashboard";
+  if (!nav.some((x) => x[0] === page)) page = nav.find(([id]) => id === "dashboard")?.[0] || nav[0][0];
   const title = nav.find((x) => x[0] === page)[2];
   const heading = {
     bar: "Bar workspace",
@@ -333,6 +335,8 @@ function render() {
     reports: "Resort reports",
     team: "Your team",
     settings: "Resort settings",
+    calendar: "Booking calendar",
+    maintenance: "Maintenance",
   }[page];
   app.innerHTML = `<div class="app-shell"><aside class="sidebar" id="sidebar"><a class="brand" href="#dashboard">${icon("wave")}<span>Albichide<small>RESORT MANAGEMENT</small></span></a><div class="property-chip">${icon("sun")}<div>Albichide Resort<small>Philippines · ${e(user.role)} portal</small></div></div><p class="nav-label">${staff() ? "WORKSPACE" : "YOUR GETAWAY"}</p><nav aria-label="Main navigation">${nav
     .filter(([id]) => !salesPages.includes(id))
@@ -341,7 +345,7 @@ function render() {
         `<a href="#${id}" class="nav-link ${page === id ? "active" : ""}" ${page === id ? 'aria-current="page"' : ""}>${icon(ico)}<span>${label}</span>${id === "reservations" ? `<span class="nav-count">${state.reservations.filter((r) => !CLOSED.includes(r.status)).length}</span>` : ""}</a>`,
     )
     .join("")}<button type="button" class="nav-link map-nav-button" data-action="resort-map" aria-haspopup="dialog">${icon("info")}<span>Resort map</span></button></nav>${
-    staff()
+    nav.some(([id]) => salesPages.includes(id))
       ? `<div class="team-modules"><p class="nav-label">RESORT OUTLETS</p><nav aria-label="Outlet navigation">${nav
           .filter(([id]) => salesPages.includes(id))
           .map(
@@ -350,7 +354,7 @@ function render() {
           )
           .join("")}</nav></div>`
       : ""
-  }<div class="sidebar-bottom"><div class="help-card">${icon("info")}<div><strong>Your resort, connected</strong><p>Reservations · Stays · Hospitality</p></div></div><button class="profile" data-action="account"><span class="avatar">${e(initials(user.name))}</span><span><strong>${e(user.name)}</strong><small>${e(user.role)}</small></span>${icon("down")}</button></div></aside><div class="main-shell"><header class="topbar"><div class="breadcrumb"><button class="icon-btn mobile-menu" data-action="mobile-menu" aria-label="Toggle navigation">${icon("menu")}</button><span>${staff() ? "Workspace" : "Guest portal"}</span>${icon("chevron")}<strong>${e(title)}</strong></div><div class="topbar-right"><a class="workspace-resort-link" href="#resort">View resort</a>${button("Help", "help", "", "secondary", "info")}${themeButton()}<span class="today">${icon("calendar")}${date(today(), { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</span><span class="top-divider"></span><button class="avatar small profile-trigger" data-action="account" aria-label="Open account menu" title="Account and sign out">${e(initials(user.name))}</button></div></header><main class="main-content"><div class="page-heading"><div><p class="eyebrow">${e(title.toUpperCase())}</p><h1>${heading}</h1><p class="muted">${{ bar: "Purchases charged to a room appear on the guest’s bill.", restaurant: "Purchases charged to a room appear on the guest’s bill.", souvenir: "Purchases charged to a room appear on the guest’s bill.", dashboard: staff() ? "Here’s today’s resort activity." : "Book your stay, settle your deposit, and leave the rest to us.", reservations: "Find a booking, check its deposit, or welcome a new guest.", stays: "Manage today’s arrivals, in-house guests, and departures.", rooms: "Air-conditioned comfort or a naturally ventilated room.", payments: "Verify payments, check balances, and print receipts.", reports: "View payments received and booked stays.", team: "Add staff and manage their access.", settings: "Set guest payment instructions, contact details, and cancellation terms." }[page]}</p></div>${salesPages.includes(page) || page === "settings" ? "" : page === "team" ? button("Add team member", "new-user", "", "primary", "plus") : page === "reports" ? button("Print report", "print-report", "", "secondary", "print") : button(staff() ? "New reservation" : "Book a stay", "new-booking", "", "primary", "plus")}</div>${{ bar: outletPlaceholder, restaurant: outletPlaceholder, souvenir: () => souvenirShop.render(), dashboard: dashboard, reservations: reservationsPage, stays: staysPage, rooms: roomsPage, payments: paymentsPage, reports: reportsPage, team: teamPage, settings: settingsPage }[page]()}<footer class="page-footer"><span>Albichide <span class="footer-dot">·</span> A little care in every stay.</span><span>Resort management ${icon("wave")}</span></footer></main></div></div>`;
+  }<div class="sidebar-bottom"><div class="help-card">${icon("info")}<div><strong>Your resort, connected</strong><p>Reservations · Stays · Hospitality</p></div></div><button class="profile" data-action="account"><span class="avatar">${e(initials(user.name))}</span><span><strong>${e(user.name)}</strong><small>${e(user.role)}</small></span>${icon("down")}</button></div></aside><div class="main-shell"><header class="topbar"><div class="breadcrumb"><button class="icon-btn mobile-menu" data-action="mobile-menu" aria-label="Toggle navigation">${icon("menu")}</button><span>${staff() ? "Workspace" : "Guest portal"}</span>${icon("chevron")}<strong>${e(title)}</strong></div><div class="topbar-right"><a class="workspace-resort-link" href="#resort">View resort</a>${button("Help", "help", "", "secondary", "info")}${themeButton()}<span class="today">${icon("calendar")}${date(today(), { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</span><span class="top-divider"></span><button class="avatar small profile-trigger" data-action="account" aria-label="Open account menu" title="Account and sign out">${e(initials(user.name))}</button></div></header><main class="main-content"><div class="page-heading"><div><p class="eyebrow">${e(title.toUpperCase())}</p><h1>${heading}</h1><p class="muted">${{ bar: "Purchases charged to a room appear on the guest’s bill.", restaurant: "Purchases charged to a room appear on the guest’s bill.", souvenir: "Purchases charged to a room appear on the guest’s bill.", dashboard: staff() ? "Here’s today’s resort activity." : "Book your stay, settle your deposit, and leave the rest to us.", reservations: "Find a booking, check its deposit, or welcome a new guest.", stays: "Manage today’s arrivals, in-house guests, and departures.", rooms: "Air-conditioned comfort or a naturally ventilated room.", payments: "Verify payments, check balances, and print receipts.", reports: "View payments received and booked stays.", team: "Add staff and manage their access.", settings: "Set guest payment instructions, contact details, and cancellation terms.", calendar: "See bookings across rooms and dates.", maintenance: "Track repairs and follow up with staff." }[page]}</p></div>${salesPages.includes(page) || ["settings", "maintenance"].includes(page) || !isFrontDesk(user) ? "" : page === "team" ? button("Add team member", "new-user", "", "primary", "plus") : page === "reports" ? button("Print or save PDF", "print-report", "", "secondary", "print") : ["reservations", "calendar"].includes(page) ? button("Group booking", "new-group", "", "secondary", "team") + button("New reservation", "new-booking", "", "primary", "plus") : button("New reservation", "new-booking", "", "primary", "plus")}</div>${salesPages.includes(page) ? outletWorkspace(page, state) : { calendar: () => calendarMarkup(state, calendarStart), maintenance: () => maintenanceMarkup(state), dashboard: dashboard, reservations: reservationsPage, stays: staysPage, rooms: roomsPage, payments: paymentsPage, reports: reportsPage, team: teamPage, settings: settingsPage }[page]()}<footer class="page-footer"><span>Albichide <span class="footer-dot">·</span> A little care in every stay.</span><span>Resort management ${icon("wave")}</span></footer></main></div></div>`;
   prepareForms(app);
   enterPortal("workspace");
 }
@@ -365,6 +369,8 @@ function renderResortPage() {
     user,
     themeButton: themeButton(),
     contact: receptionContact(),
+    location: catalogue.location,
+    directions: catalogue.directions,
     personalNextStep: user?.role === "Guest" ? guestNextStep() : "",
   });
   prepareForms(app);
@@ -573,9 +579,6 @@ function validateForm(form) {
   }
   return true;
 }
-function outletPlaceholder() {
-  return `<section class="card outlet-placeholder">${icon(page)}<h2>${page === "bar" ? "Bar" : page === "restaurant" ? "Restaurant" : "Souvenir shop"}</h2><p class="muted">Please contact reception for outlet purchases and room-charge enquiries.</p><p class="muted">Charges recorded by staff appear on the guest’s room bill.</p><a class="btn secondary" href="#dashboard">Back to overview</a></section>`;
-}
 function kpi(label, value, detail, ico, color = "blue") {
   return `<article class="kpi"><div class="kpi-top"><span>${label}</span><span class="kpi-icon ${color}">${icon(ico)}</span></div><strong>${value}</strong><p>${detail}</p></article>`;
 }
@@ -589,11 +592,11 @@ function dashboard() {
       )
       .sort(byArrival),
     departures = active.filter((r) => r.departure <= today());
-  const collections = state.reservations
-    .flatMap((r) => r.payments)
-    .filter((p) => p.date === today())
-    .reduce((s, p) => s + p.amount, 0);
-  return `${admin() && state.reservations.length === 0 ? `<section class="next-step">${icon("info")}<div><h3>Your resort is ready to set up.</h3><p>Review room rates, add payment instructions, and create employee accounts before accepting guests.</p></div><a class="btn primary" href="#settings">Set up resort</a><a class="btn secondary" href="#team">Add staff</a></section>` : ""}<section class="kpi-grid">${kpi("Rooms occupied", `${active.length}<span class="kpi-denom"> / ${state.rooms.length}</span>`, `${Math.round((active.length / state.rooms.length) * 100)}% of all rooms occupied`, "bed")}${kpi("Arrivals today", arrivals.length, `${arrivals.filter((r) => r.status === "Confirmed").length} confirmed · ${arrivals.filter((r) => r.status === "Pending deposit").length} awaiting deposit`, "calendar", "cyan")}${kpi("Departures due", departures.length, "Including any overdue departures", "key", "purple")}${kpi("Collected today", money(collections), "Recorded payments before refunds", "wallet", "green")}</section><section class="card"><div class="card-heading"><div><h3>Arriving today <span class="count-chip">${arrivals.length}</span></h3><p>Guests expected today</p></div><a class="text-link" href="#reservations">All reservations</a></div>${bookingTable(arrivals.slice(0, 5))}</section><div class="dashboard-grid"><section class="card"><div class="card-heading"><div><h3>Collections at a glance</h3><p>Recorded payments · last 7 days</p></div><span class="subtle-tag">PHP</span></div>${collectionChart()}</section><section class="card room-snapshot"><div class="card-heading"><div><h3>Room snapshot</h3><p>Room conditions at a glance</p></div><a href="#rooms" class="text-link">View rooms</a></div><div class="occupancy"><div class="occupancy-ring" style="--occupancy:${(active.length / state.rooms.length) * 100}%"><span><strong>${Math.round((active.length / state.rooms.length) * 100)}%</strong><small>occupied</small></span></div><div class="room-legend">${[
+  const dateToday = today();
+  const daily = buildReport(state, dateToday, dateToday);
+  const pendingRepairs = (state.maintenance || []).filter(ticket => ticket.status !== "Resolved");
+  const urgentRepairs = pendingRepairs.filter(ticket => ticket.priority === "Urgent").length;
+  return `${admin() && state.reservations.length === 0 ? `<section class="next-step">${icon("info")}<div><h3>Your resort is ready to set up.</h3><p>Review room rates, add payment instructions, and create employee accounts before accepting guests.</p></div><a class="btn primary" href="#settings">Set up resort</a><a class="btn secondary" href="#team">Add staff</a></section>` : ""}<section class="kpi-grid">${kpi("Rooms occupied", `${active.length}<span class="kpi-denom"> / ${state.rooms.length}</span>`, `${Math.round((active.length / state.rooms.length) * 100)}% of all rooms occupied`, "bed")}${kpi("Arrivals today", arrivals.length, `${arrivals.filter((r) => r.status === "Confirmed").length} confirmed · ${arrivals.filter((r) => r.status === "Pending deposit").length} awaiting deposit`, "calendar", "cyan")}${kpi("Departures due", departures.length, "Including any overdue departures", "key", "purple")}${kpi(admin() ? "Net collections today" : "Room payments today", money(admin() ? daily.net : daily.collected), admin() ? "Room payments and outlet cash after refunds" : "Recorded room payments before refunds", "wallet", "green")}</section><section class="card"><div class="card-heading"><div><h3>Arriving today <span class="count-chip">${arrivals.length}</span></h3><p>Guests expected today</p></div><a class="text-link" href="#reservations">All reservations</a></div>${bookingTable(arrivals.slice(0, 5))}</section><div class="dashboard-grid"><section class="card"><div class="card-heading"><div><h3>Collections at a glance</h3><p>Recorded payments · last 7 days</p></div><span class="subtle-tag">PHP</span></div>${collectionChart()}</section><section class="card room-snapshot"><div class="card-heading"><div><h3>Room snapshot</h3><p>Room conditions at a glance</p></div><a href="#rooms" class="text-link">View rooms</a></div><div class="occupancy"><div class="occupancy-ring" style="--occupancy:${(active.length / state.rooms.length) * 100}%"><span><strong>${Math.round((active.length / state.rooms.length) * 100)}%</strong><small>occupied</small></span></div><div class="room-legend">${[
     ["Occupied", active.length, "blue"],
     [
       "Ready",
@@ -605,7 +608,7 @@ function dashboard() {
     ],
     [
       "Housekeeping",
-      state.rooms.filter((r) => r.condition === "Housekeeping").length,
+      state.rooms.filter((r) => ["Housekeeping", "Cleaning", "Inspection"].includes(r.condition)).length,
       "amber",
     ],
     [
@@ -620,7 +623,7 @@ function dashboard() {
     )
     .join(
       "",
-    )}</div></div></section></div><div class="notice">${icon("info")}<p><strong>Before check-in</strong> Confirm the 50% deposit and room readiness before check-in. After check-out, rooms move to housekeeping.</p></div>`;
+    )}</div></div><p class="shift-repairs"><a class="text-link" href="#maintenance">${pendingRepairs.length} open repair tickets</a> · ${urgentRepairs} urgent</p></section></div><div class="notice">${icon("info")}<p><strong>Before check-in</strong> Confirm the 50% deposit and room readiness before check-in. After check-out, rooms move to housekeeping.</p></div>`;
 }
 function collectionChart() {
   const days = Array.from({ length: 7 }, (_, i) => shiftDate(today(), i - 6));
@@ -664,7 +667,7 @@ function guestNextStep() {
 function bookingTable(rows) {
   if (!rows.length)
     return query ? empty("No matching reservations", "Try another guest name, booking number, or room.") : empty("No reservations yet", "Your reservations will appear here.");
-  return `<div class="table-scroll"><table><thead><tr><th>Guest & reservation</th><th>Room</th><th>Stay dates</th><th>Status</th><th>Balance</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows.map((r) => `<tr><td><div class="guest-cell"><span class="avatar ${Number(r.roomId) % 2 ? "sand" : "aqua"}">${e(initials(r.guest))}</span><span><strong>${e(r.guest)}</strong><small>${e(r.id)} · ${r.guests} guest${r.guests > 1 ? "s" : ""}</small></span></div></td><td><strong>${e(roomOf(r).name)}</strong><small>Room ${e(r.roomId)} · ${e(roomOf(r).type)}</small></td><td><strong>${date(r.arrival)} – ${date(r.departure)}</strong><small>${r.nights} night${r.nights > 1 ? "s" : ""}</small></td><td>${pill(r.status)}</td><td><strong>${CLOSED.includes(r.status) && r.status !== "Checked out" ? '<span class="muted">Closed</span>' : money(balance(r))}</strong><small>${paid(r) ? money(paid(r)) + " paid" : "Deposit not received"}</small></td><td>${button("View", "folio", r.id, "table-btn")}</td></tr>`).join("")}</tbody></table></div>`;
+  return `<div class="table-scroll"><table><thead><tr><th>Guest & reservation</th><th>Room</th><th>Stay dates</th><th>Status</th><th>Balance</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows.map((r) => `<tr><td><div class="guest-cell"><span class="avatar ${Number(r.roomId) % 2 ? "sand" : "aqua"}">${e(initials(r.guest))}</span><span><strong>${e(r.guest)}</strong><small>${e(r.id)}${r.groupId ? " · " + e(r.groupId) : ""} · ${r.guests} guest${r.guests > 1 ? "s" : ""}</small></span></div></td><td><strong>${e(roomOf(r).name)}</strong><small>Room ${e(r.roomId)} · ${e(roomOf(r).type)}</small></td><td><strong>${date(r.arrival)} – ${date(r.departure)}</strong><small>${r.nights} night${r.nights > 1 ? "s" : ""}</small></td><td>${pill(r.status)}</td><td><strong>${CLOSED.includes(r.status) && r.status !== "Checked out" ? '<span class="muted">Closed</span>' : money(balance(r))}</strong><small>${paid(r) ? money(paid(r)) + " paid" : "Deposit not received"}</small></td><td>${button("View", "folio", r.id, "table-btn")}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function reservationsPage() {
   const rows = state.reservations
@@ -728,38 +731,29 @@ function refundTable() {
   return `<section class="card"><div class="card-heading"><div><h3>Closed bookings with funds held</h3><p>Review the resort’s agreed cancellation policy before issuing a refund.</p></div></div><div class="table-scroll"><table><thead><tr><th>Guest</th><th>Status</th><th>Amount held</th><th>Review</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${e(r.guest)}<small>${e(r.id)}</small></td><td>${pill(r.status)}</td><td>${money(paid(r) - refunded(r))}</td><td>${button("Review refund", "refund", r.id, "table-btn")}</td></tr>`).join("")}</tbody></table></div></section>`;
 }
 function reportData() {
-  const included = (d) => d >= reportFrom && d <= reportTo;
-  const payments = state.reservations
-    .flatMap((r) => r.payments)
-    .filter((p) => included(p.date));
-  const refunds = state.reservations
-    .flatMap((r) => r.refunds || [])
-    .filter((p) => included(p.date));
-  const stays = state.reservations.filter(
-    (r) => included(r.arrival) && !["Cancelled", "No-show"].includes(r.status),
-  );
-  return {
-    payments,
-    refunds,
-    stays,
-    collected: payments.reduce((s, p) => s + p.amount, 0),
-    returned: refunds.reduce((s, p) => s + p.amount, 0),
-    booked: stays.reduce((s, r) => s + r.accommodation, 0),
-  };
+  return buildReport(state, reportFrom, reportTo);
 }
 function reportsPage() {
-  const d = reportData();
-  return `<form class="card report-filter" id="report-filter"><label>From<input type="date" name="from" value="${reportFrom}" required></label><label>To<input type="date" name="to" value="${reportTo}" required></label><button class="btn primary" type="submit">Apply dates</button>${button("Export bookings", "export-bookings", "", "secondary", "download")}</form><section class="kpi-grid">${kpi("Gross collections", money(d.collected), `${d.payments.length} payments in the date range`, "wallet")}${kpi("Refunds", money(d.returned), `${d.refunds.length} refunds in the date range`, "chart", "purple")}${kpi("Net collections", money(d.collected - d.returned), "Collections less recorded refunds", "chart", "green")}${kpi("Booked accommodation", money(d.booked), "Active / completed bookings by arrival date", "bed", "cyan")}</section><section class="card"><div class="card-heading"><div><h3>Arrivals in this period</h3><p>${date(reportFrom, { month: "long", day: "numeric", year: "numeric" })} – ${date(reportTo, { month: "long", day: "numeric", year: "numeric" })}</p></div></div>${bookingTable(d.stays)}</section><div class="notice">${icon("info")}<p><strong>Reporting scope</strong> Collections use payment dates. Booked accommodation uses arrival dates and excludes cancelled or no-show stays. Booked totals are different from money received.</p></div>`;
+  const data = reportData();
+  return `<form class="card report-filter" id="report-filter">${errorMarkup}
+    <label>From<input type="date" name="from" value="${reportFrom}" required></label>
+    <label>To<input type="date" name="to" value="${reportTo}" required></label>
+    <button class="btn primary" type="submit">Apply dates</button>
+    ${button("Export bookings", "export-bookings", "", "secondary", "download")}
+    ${button("Export daily totals", "export-daily", "", "secondary", "download")}
+    </form>
+    ${reportAnalytics(data)}
+    <section class="card"><div class="card-heading"><div><h3>Arrivals in this period</h3><p>${e(data.period)}</p></div></div>${bookingTable(data.stays)}</section>`;
 }
 function settingsPage() {
   const settings = state.settings || {};
-  return `<section class="card settings-card"><form id="settings-form"><p class="form-error" role="alert" hidden></p><label>Reception contact details<input name="contact" maxlength="200" value="${e(settings.contact || "")}" placeholder="Phone, email, or reception instructions"></label><label>Payment instructions for guests<textarea name="paymentInstructions" rows="5" maxlength="2000" required>${e(settings.paymentInstructions || "")}</textarea><small>Enter only payment receiving details intended for guests. Never enter passwords or access keys.</small></label><label>Cancellation and refund policy<textarea name="cancellationPolicy" rows="4" maxlength="1000" required>${e(settings.cancellationPolicy || "")}</textarea></label><button type="submit" class="btn primary">Save resort settings</button></form></section>`;
+  return `<section class="card settings-card"><form id="settings-form"><p class="form-error" role="alert" hidden></p><label>Reception contact details<input name="contact" maxlength="200" value="${e(settings.contact || "")}" placeholder="Phone, email, or reception instructions"></label><label>Resort location<input name="location" maxlength="200" value="${e(settings.location || "")}"></label><label>Directions link<input type="url" name="directions" maxlength="500" value="${e(settings.directions || "")}" placeholder="https://…"></label><label>Payment instructions for guests<textarea name="paymentInstructions" rows="5" maxlength="2000" required>${e(settings.paymentInstructions || "")}</textarea><small>Enter only payment receiving details intended for guests. Never enter passwords or access keys.</small></label><label>Cancellation and refund policy<textarea name="cancellationPolicy" rows="4" maxlength="1000" required>${e(settings.cancellationPolicy || "")}</textarea></label><button type="submit" class="btn primary">Save resort settings</button></form><p style="margin-top:16px"><a class="btn secondary" href="/api/backups/latest">Download database backup</a></p></section>`;
 }
 function teamPage() {
   return `<section class="card"><div class="card-heading"><div><h3>Team members</h3><p>Guests see their own bookings. Employees help with daily resort work.</p></div>${button("View activity", "audit", "", "secondary", "clock")}</div><div class="table-scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Access</th><th>Action</th></tr></thead><tbody>${users
     .map(
       (u) =>
-        `<tr><td><strong>${e(u.name)}</strong></td><td>${e(u.email)}</td><td><span class="subtle-tag">${e(u.role)}</span></td><td>${pill(
+        `<tr><td><strong>${e(u.name)}</strong></td><td>${e(u.email)}</td><td><span class="subtle-tag">${e(u.role)}${u.role === "Employee" ? " · " + e(u.department) : ""}</span></td><td>${pill(
           u.enabled ? "Ready" : "Cancelled",
         )
           .replace("Ready", "Enabled")
@@ -964,17 +958,18 @@ function showFolio(id) {
             })
             .join("")}</ol>`
         : ""
-    }<div class="folio-top"><div><h3>${e(r.guest)}</h3><p>${e(room.name)} · Room ${r.roomId} · ${r.guests} guest${r.guests > 1 ? "s" : ""}</p><p>${date(r.arrival, { month: "long", day: "numeric", year: "numeric" })} – ${date(r.departure, { month: "long", day: "numeric", year: "numeric" })} · ${r.nights} night${r.nights === 1 ? "" : "s"}</p></div>${pill(r.status)}</div>${r.notes ? `<div class="notice compact">${icon("info")}<p>${e(r.notes)}</p></div>` : ""}${r.status === "Checked in" && r.departure < today() ? '<div class="notice warning"><p>This stay is overdue. The room remains blocked. Review any extra-night charges with the guest before check-out.</p></div>' : ""}<div class="folio-summary"><div><small>Room & booked bedding</small><strong>${money(r.accommodation)}</strong></div><div><small>Paid</small><strong>${money(paid(r))}</strong></div><div><small>${closed && r.status !== "Checked out" ? "Funds held after refunds" : "Outstanding balance"}</small><strong>${money(closed && r.status !== "Checked out" ? paid(r) - refunded(r) : balance(r))}</strong></div></div><div class="bill-lines"><div><span>${r.nights} night${r.nights === 1 ? "" : "s"} × ${money(r.rate)}</span><strong>${money(r.roomTotal)}</strong></div>${r.extras ? `<div><span>Booked bedding / mattresses / beds</span><strong>${money(r.extras)}</strong></div>` : ""}${r.charges.map((c) => `<div><span>${e(c.description)} <small>${c.quantity} × ${money(c.unitPrice)} · ${e(c.source)}</small></span><strong>${money(c.quantity * c.unitPrice)}</strong></div>`).join("")}<div class="bill-total"><span>Bill total</span><strong>${money(total(r))}</strong></div></div>${r.payments.length ? `<h3 class="form-section-title">Verified payments</h3><div class="bill-lines">${r.payments.map((p) => `<div><span>${e(p.id)} <small>${date(p.date)} · ${e(p.method)}${p.reference ? " · " + e(p.reference) : ""}</small></span><strong>${money(p.amount)}</strong>${button("Receipt", "receipt", r.id + ":" + p.id, "table-btn")}</div>`).join("")}</div>` : ""}${requests.length ? `<h3 class="form-section-title">Payment submissions</h3>${requests.map((p) => `<div class="request-line"><span>${e(p.method)} · ${e(p.reference)} · ${money(p.amount)}</span>${pill(p.status)}</div>`).join("")}` : ""}${r.refunds?.length ? `<h3 class="form-section-title">Recorded refunds</h3>${r.refunds.map((p) => `<p>${date(p.date)} · ${money(p.amount)} · ${e(p.reason)}</p>`).join("")}` : ""}${["Cancelled", "No-show"].includes(r.status) ? '<div class="notice compact"><p>This booking is closed. Any funds held require an admin refund review under the agreed cancellation policy.</p></div>' : ""}<div class="modal-footer wrap"><div class="button-group">${button("Print bill", "print-folio", id, "secondary", "print")}${!closed && balance(r) > 0 && !pending(id) ? button(staff() ? "Record payment" : "Submit payment reference", staff() ? "payment" : "payment-request", id, "primary", "wallet") : ""}${pending(id) ? '<span class="pill amber">Payment verification pending</span>' : ""}${eligible ? button("Check in guest", "check-in", id, "primary", "key") : ""}${staff() && r.status === "Checked in" ? button("Add room charge", "charge", id, "secondary", "plus") + button("Check out guest", "check-out", id, balance(r) ? "secondary" : "primary", "check") : ""}</div><div class="button-group">${["Pending deposit", "Confirmed"].includes(r.status) ? button("Cancel booking", "cancel", id, "danger-text") : ""}${staff() && ["Pending deposit", "Confirmed"].includes(r.status) && r.arrival < today() ? button("Mark no-show", "no-show", id, "danger-text") : ""}</div></div>`,
+    }<div class="folio-top"><div><h3>${e(r.guest)}</h3><p>${e(room.name)} · Room ${r.roomId} · ${r.guests} guest${r.guests > 1 ? "s" : ""}</p><p>${date(r.arrival, { month: "long", day: "numeric", year: "numeric" })} – ${date(r.departure, { month: "long", day: "numeric", year: "numeric" })} · ${r.nights} night${r.nights === 1 ? "" : "s"}</p></div>${pill(r.status)}</div>${r.groupId ? `<p class="muted">Group booking ${e(r.groupId)}</p>` : ""}${r.status === "Pending deposit" && !paid(r) && !pending(r.id) && Number.isFinite(expiryOf(r)) ? `<p class="muted">Deposit due ${new Intl.DateTimeFormat("en-PH", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Manila" }).format(expiryOf(r))} Philippine time.</p>` : ""}${r.preArrival ? `<div class="notice compact"><p><strong>Arrival details sent</strong> ${e(r.preArrival.eta || "Time to be confirmed")} ${e(r.preArrival.notes)}</p></div>` : ""}${splitSummary(r, isFrontDesk(user))}${r.returningPreferences ? `<div class="notice compact"><p><strong>Guest’s saved preferences</strong> ${e(r.returningPreferences)}</p></div>` : ""}${r.notes ? `<div class="notice compact">${icon("info")}<p>${e(r.notes)}</p></div>` : ""}${r.status === "Checked in" && r.departure < today() ? '<div class="notice warning"><p>This stay is overdue. The room remains blocked. Review any extra-night charges with the guest before check-out.</p></div>' : ""}<div class="folio-summary"><div><small>Room & booked bedding</small><strong>${money(r.accommodation)}</strong></div><div><small>Paid</small><strong>${money(paid(r))}</strong></div><div><small>${closed && r.status !== "Checked out" ? "Funds held after refunds" : "Outstanding balance"}</small><strong>${money(closed && r.status !== "Checked out" ? paid(r) - refunded(r) : balance(r))}</strong></div></div><div class="bill-lines"><div><span>${r.nights} night${r.nights === 1 ? "" : "s"} × ${money(r.rate)}</span><strong>${money(r.roomTotal)}</strong></div>${r.extras ? `<div><span>Booked bedding / mattresses / beds</span><strong>${money(r.extras)}</strong></div>` : ""}${r.charges.map((c) => `<div><span>${e(c.description)} <small>${c.quantity} × ${money(c.unitPrice)} · ${e(c.source)}</small></span><strong>${money(c.quantity * c.unitPrice)}</strong></div>`).join("")}<div class="bill-total"><span>Bill total</span><strong>${money(total(r))}</strong></div></div>${r.payments.length ? `<h3 class="form-section-title">Verified payments</h3><div class="bill-lines">${r.payments.map((p) => `<div><span>${e(p.id)} <small>${date(p.date)} · ${e(p.method)}${p.reference ? " · " + e(p.reference) : ""}</small></span><strong>${money(p.amount)}</strong>${button("Receipt", "receipt", r.id + ":" + p.id, "table-btn")}</div>`).join("")}</div>` : ""}${requests.length ? `<h3 class="form-section-title">Payment submissions</h3>${requests.map((p) => `<div class="request-line"><span>${e(p.method)} · ${e(p.reference)} · ${money(p.amount)}</span>${pill(p.status)}</div>`).join("")}` : ""}${r.refunds?.length ? `<h3 class="form-section-title">Recorded refunds</h3>${r.refunds.map((p) => `<p>${date(p.date)} · ${money(p.amount)} · ${e(p.reason)}</p>`).join("")}` : ""}${["Cancelled", "No-show"].includes(r.status) ? '<div class="notice compact"><p>This booking is closed. Any funds held require an admin refund review under the agreed cancellation policy.</p></div>' : ""}<div class="modal-footer wrap"><div class="button-group">${button("Print bill", "print-folio", id, "secondary", "print")}${isFrontDesk(user) && !closed ? button("Edit stay", "amend", id, "secondary") : ""}${isFrontDesk(user) && r.status === "Checked in" && balance(r) ? button("Split bill", "split", id, "secondary") : ""}${["Confirmed", "Pending deposit"].includes(r.status) ? button("Pre-arrival details", "pre-arrival", id, "secondary") : ""}${!closed && balance(r) > 0 && !pending(id) ? button(staff() ? "Record payment" : "Submit payment reference", staff() ? "payment" : "payment-request", id, "primary", "wallet") : ""}${pending(id) ? '<span class="pill amber">Payment verification pending</span>' : ""}${eligible ? button("Check in guest", "check-in", id, "primary", "key") : ""}${staff() && r.status === "Checked in" ? button("Add room charge", "charge", id, "secondary", "plus") + button("Check out guest", "check-out", id, balance(r) ? "secondary" : "primary", "check") : ""}</div><div class="button-group">${["Pending deposit", "Confirmed"].includes(r.status) ? button("Cancel booking", "cancel", id, "danger-text") : ""}${staff() && ["Pending deposit", "Confirmed"].includes(r.status) && r.arrival < today() ? button("Mark no-show", "no-show", id, "danger-text") : ""}</div></div>`,
     true,
   );
 }
-function paymentForm(id, request = false) {
-  const r = booking(id),
-    amount =
-      r.status === "Pending deposit" ? round(r.deposit - paid(r)) : balance(r);
+function paymentForm(id, request = false, shareNumber = null) {
+  const r = booking(id);
+  const share = shareNumber && splitShares(r).find(item => item.number === shareNumber && !item.paid);
+  if (shareNumber && !share) throw Error("That share was already paid or the split changed.");
+  const amount = share ? share.amount : r.status === "Pending deposit" ? round(r.deposit - paid(r)) : balance(r);
   openModal(
     request ? "Submit payment reference" : "Record a verified payment",
-    `<form id="payment-form" data-id="${e(id)}" data-request="${request}"><p class="form-error" role="alert" hidden></p><div class="notice compact">${icon("info")}<p>${request ? "Transfer funds through the resort’s confirmed payment instructions, then submit your transaction reference. This form does not move money." : "Confirm the money has been received before recording this payment. For card payments use the terminal reference only."}</p></div><p class="payment-instructions">${e(state.settings?.paymentInstructions || "Contact reception for payment instructions.")}</p><p class="muted">${e(state.settings?.contact || "")}</p><p><strong>${e(r.guest)}</strong> · ${e(r.id)}</p><label>Amount (${r.status === "Pending deposit" ? "50% accommodation deposit" : "remaining balance up to " + money(balance(r))})<input name="amount" type="number" min="0.01" step="0.01" max="${balance(r)}" value="${amount}" ${r.status === "Pending deposit" ? "readonly" : ""} required></label><label>Payment method<select name="method">${(request ? ["GCash", "Bank transfer"] : ["Cash", "GCash", "Bank transfer", "Card"]).map((m) => `<option>${m}</option>`).join("")}</select></label><label>Transaction reference ${request ? "" : "(required for non-cash)"}<input name="reference" maxlength="100" ${request ? "required" : ""} placeholder="Reference number from the transaction"></label><div class="modal-footer"><button class="btn primary" type="submit">${request ? "Submit for verification" : "Record payment & create receipt"}</button></div></form>`,
+    `<form id="payment-form" data-id="${e(id)}" data-request="${request}">${share ? `<input type="hidden" name="splitShare" value="${share.number}"><input type="hidden" name="splitId" value="${e(r.folioSplit.id)}"><p>Share ${share.number} · ${money(share.amount)}</p>` : ""}<p class="form-error" role="alert" hidden></p><div class="notice compact">${icon("info")}<p>${request ? "Transfer funds through the resort’s confirmed payment instructions, then submit your transaction reference. This form does not move money." : "Confirm the money has been received before recording this payment. For card payments use the terminal reference only."}</p></div><p class="payment-instructions">${e(state.settings?.paymentInstructions || "Contact reception for payment instructions.")}</p><p class="muted">${e(state.settings?.contact || "")}</p><p><strong>${e(r.guest)}</strong> · ${e(r.id)}</p><label>Amount (${r.status === "Pending deposit" ? "50% accommodation deposit" : "remaining balance up to " + money(balance(r))})<input name="amount" type="number" min="0.01" step="0.01" max="${balance(r)}" value="${amount}" ${r.status === "Pending deposit" || share ? "readonly" : ""} required></label><label>Payment method<select name="method">${(request ? ["GCash", "Bank transfer"] : ["Cash", "GCash", "Bank transfer", "Card"]).map((m) => `<option>${m}</option>`).join("")}</select></label><label>Transaction reference ${request ? "" : "(required for non-cash)"}<input name="reference" maxlength="100" ${request ? "required" : ""} placeholder="Reference number from the transaction"></label><div class="modal-footer"><button class="btn primary" type="submit">${request ? "Submit for verification" : "Record payment & create receipt"}</button></div></form>`,
   );
 }
 function chargeForm(id) {
@@ -987,7 +982,7 @@ function manageRoom(id) {
   const r = state.rooms.find((r) => r.id === id);
   openModal(
     `Manage room ${r.id} · ${r.name}`,
-    `<form id="room-form" data-id="${e(id)}"><p class="form-error" role="alert" hidden></p><label>Room condition<select name="condition">${["Ready", "Housekeeping", "Maintenance"].map((c) => `<option ${r.condition === c ? "selected" : ""}>${c}</option>`).join("")}</select></label>${admin() ? `<label>Nightly rate (PHP)<input name="rate" type="number" min="1" max="1000000" step="0.01" value="${r.rate}" required><small>Existing reservations keep their booked rate.</small></label>` : ""}<p class="muted">Occupied rooms cannot change condition. Maintenance is blocked while active bookings exist.</p><div class="modal-footer"><button class="btn primary" type="submit">Save room</button></div></form>`,
+    `<form id="room-form" data-id="${e(id)}"><p class="form-error" role="alert" hidden></p><label>Room condition<select name="condition">${["Ready", "Housekeeping", "Cleaning", "Inspection", "Maintenance"].map((c) => `<option ${r.condition === c ? "selected" : ""}>${c}</option>`).join("")}</select></label>${admin() ? `<label>Nightly rate (PHP)<input name="rate" type="number" min="1" max="1000000" step="0.01" value="${r.rate}" required><small>Existing reservations keep their booked rate.</small></label>` : ""}<p class="muted">Occupied rooms cannot change condition. Maintenance is blocked while active bookings exist.</p><div class="modal-footer"><button class="btn primary" type="submit">Save room</button></div></form>`,
   );
 }
 function confirmAction(id, action) {
@@ -1015,8 +1010,8 @@ function confirmAction(id, action) {
     `<form id="confirm-form" data-id="${e(id)}" data-kind="${action}"><p class="form-error" role="alert" hidden></p><p>${e(messages[action][1])}</p><div class="modal-footer">${button("Go back", "folio", id, "secondary")}<button type="submit" class="btn primary">Confirm ${action.replaceAll("-", " ")}</button></div></form>`,
   );
 }
-function printable(title, body) {
-  const markup = `<div class="print-brand">ALBICHIDE <small>RESORT & RETREAT</small></div><h1>${e(title)}</h1><p>${date(today(), { month: "long", day: "numeric", year: "numeric" })} · PHP</p>${body}<p class="print-note">Payment acknowledgment / internal bill. Not a BIR registered tax invoice.</p>`;
+function printable(title, body, note = "Payment acknowledgment / internal bill. Not a BIR registered tax invoice.") {
+  const markup = `<div class="print-brand">ALBICHIDE <small>RESORT & RETREAT</small></div><h1>${e(title)}</h1><p>${date(today(), { month: "long", day: "numeric", year: "numeric" })} · PHP</p>${body}<p class="print-note">${e(note)}</p>`;
   $("#print-area").innerHTML = markup;
   openModal(
     title,
@@ -1063,12 +1058,43 @@ function csv(name, rows) {
 }
 
 document.addEventListener("click", async (event) => {
-  if (await souvenirShop.handleClick(event, render)) return;
   const b = event.target.closest("[data-action]");
   if (!b) return;
   const action = b.dataset.action,
     id = b.dataset.id;
   try {
+    if (action === "browse-outlet" && Object.hasOwn(OUTLETS, id)) {
+      const { products } = await api(`/catalogue/${id}`);
+      openModal(OUTLETS[id].name, publicOutletMarkup(id, products), true);
+    }
+    if (action === "room-gallery") {
+      const style = ROOM_STYLES.find(item => item.image === id);
+      if (style) openModal(style.name, roomDetailsMarkup(publicRooms().find(item => item.id === b.dataset.roomId), style), true);
+    }
+    if (action === "outlet-product") openModal("Product details", productForm(state.outlets?.[page]?.products.find(item => item.id === id)));
+    if (action === "outlet-sale") openModal("Record sale", saleForm(state.outlets[page].products.find(item => item.id === id), state));
+    if (action === "outlet-reverse") openModal("Reverse sale", reverseForm(state.outlets[page].sales.find(item => item.id === id)));
+    if (action === "new-group") openModal("New group booking", groupForm(state.rooms), true);
+    if (action === "calendar-week") { calendarStart = id; render(); }
+    if (action === "amend") openModal("Edit stay", amendForm(booking(id), state.rooms));
+    if (action === "split") openModal("Split room bill", splitForm(booking(id)));
+    if (action === "pay-split-share") {
+      const [stay, share] = id.split(":");
+      paymentForm(stay, false, Number(share));
+    }
+    if (action === "pre-arrival") openModal("Pre-arrival details", preArrivalForm(booking(id)));
+    if (action === "maintenance-new") openModal("Report a maintenance issue", maintenanceForm(state.rooms));
+    if (action === "maintenance-edit") openModal("Maintenance ticket", maintenanceForm(state.rooms, state.maintenance.find(item => item.id === id)));
+    if (action === "recover-password") openModal("Recover your account", `<form id="recover-form" class="workflow-form">${errorMarkup}
+      <label>Account email<input name="email" type="email" maxlength="150" required></label><button type="submit" class="btn primary">Send password reset link</button></form>`);
+    if (action === "send-verification") {
+      await post("/email/verify");
+      toast("Verification email requested.");
+    }
+    if (action === "preferences") openModal("Stay preferences", `<form id="preferences-form" class="workflow-form">${errorMarkup}
+      <label>Preferences for future stays<textarea name="notes" maxlength="300" rows="4">${e(state.preference?.notes)}</textarea></label>
+      <p class="muted">Avoid medical or other sensitive information. Clear the field to remove your preferences.</p>
+      <button type="submit" class="btn primary">Save preferences</button></form>`);
     if (action === "resort-map") {
       openModal("Explore Albichide", renderResortMap(), true);
       modal.classList.add("resort-map-dialog");
@@ -1209,12 +1235,12 @@ document.addEventListener("click", async (event) => {
     if (action === "account")
       openModal(
         "Your account",
-        `<p><strong>${e(user.name)}</strong><br>${e(user.email)} · ${e(user.role)}</p><form id="password-form"><p class="form-error" role="alert" hidden></p><label>Current password<input type="password" name="current" autocomplete="current-password" maxlength="128" required></label><label>New password<input type="password" name="password" minlength="10" maxlength="128" autocomplete="new-password" required></label><div class="modal-footer">${button("Sign out", "logout", "", "secondary", "logout")}<button type="submit" class="btn primary">Change password</button></div></form>`,
+        `<p><strong>${e(user.name)}</strong><br>${e(user.email)} · ${e(user.role)}</p>${user.role === "Guest" ? button("Stay preferences", "preferences", "", "secondary") : ""}${mailAvailable ? (user.emailVerified ? '<p class="muted">Email verified</p>' : button("Verify email", "send-verification", "", "secondary")) : ""}<form id="password-form"><p class="form-error" role="alert" hidden></p><label>Current password<input type="password" name="current" autocomplete="current-password" maxlength="128" required></label><label>New password<input type="password" name="password" minlength="10" maxlength="128" autocomplete="new-password" required></label><div class="modal-footer">${button("Sign out", "logout", "", "secondary", "logout")}<button type="submit" class="btn primary">Change password</button></div></form>`,
       );
     if (action === "new-user")
       openModal(
         "Add a team member",
-        `<form id="user-form"><p class="form-error" role="alert" hidden></p><label>Full name<input name="name" maxlength="80" required></label><label>Email<input type="email" name="email" maxlength="150" required></label><label>Role<select name="role"><option>Employee</option><option>Admin</option></select></label><label>Initial password<input type="password" name="password" minlength="10" maxlength="128" autocomplete="new-password" required><small>Share privately. The team member can change this in their account.</small></label><div class="modal-footer"><button class="btn primary" type="submit">Create staff account</button></div></form>`,
+        `<form id="user-form"><p class="form-error" role="alert" hidden></p><label>Full name<input name="name" maxlength="80" required></label><label>Email<input type="email" name="email" maxlength="150" required></label><label>Role<select name="role"><option>Employee</option><option>Admin</option></select></label><label>Department<select name="department">${DEPARTMENTS.map(item => `<option>${e(item)}</option>`).join("")}</select></label><label>Initial password<input type="password" name="password" minlength="10" maxlength="128" autocomplete="new-password" required><small>Share privately. The team member can change this in their account.</small></label><div class="modal-footer"><button class="btn primary" type="submit">Create staff account</button></div></form>`,
       );
     if (action === "toggle-user") {
       const u = users.find((x) => x.id === id);
@@ -1297,19 +1323,18 @@ document.addEventListener("click", async (event) => {
           refunded(r),
         ]),
       ]);
-    if (action === "print-report") {
-      const d = reportData();
-      printable(
-        "Resort collections report",
-        `<p>Period: ${date(reportFrom)} – ${date(reportTo)}</p><table><tbody><tr><td>Gross payments received</td><td>${money(d.collected)}</td></tr><tr><td>Refunds recorded</td><td>${money(d.returned)}</td></tr><tr><td><strong>Net collections</strong></td><td><strong>${money(d.collected - d.returned)}</strong></td></tr><tr><td>Booked accommodation by arrival date</td><td>${money(d.booked)}</td></tr><tr><td>Bookings in period (excluding cancelled / no-show)</td><td>${d.stays.length}</td></tr></tbody></table><p>Booked accommodation is not cash received. No tax calculation or Crystal Reports engine is included.</p>`,
-      );
-    }
+    if (action === "export-daily")
+      csv(`albichide-daily-${reportFrom}-${reportTo}.csv`, [
+        ["Date", "Room-bill payments PHP", "Room-bill refunds PHP", "Outlet net cash PHP", "Total net PHP"],
+        ...reportData().totalsByDate.map(row => [row.date, row.payments, row.refunds, row.outletCash, row.net]),
+      ]);
+    if (action === "print-report")
+      printable("Collections report", reportAnalytics(reportData(), { printable: true }), "Internal management report.");
   } catch (err) {
     toast(err.message, true);
   }
 });
 document.addEventListener("submit", async (event) => {
-  if (await souvenirShop.handleSubmit(event, render)) return;
   const form = event.target;
   if (!(form instanceof HTMLFormElement)) return;
   event.preventDefault();
@@ -1326,6 +1351,64 @@ document.addEventListener("submit", async (event) => {
   const box = form.querySelector(".form-error");
   if (box) box.hidden = true;
   try {
+    if (form.id === "outlet-product-form") await change(`/outlets/${page}/products`, {
+      ...input, productId: form.dataset.id, version: form.dataset.version, active: form.elements.active.checked,
+    }, "Product saved.");
+    if (form.id === "outlet-sale-form") await change(`/outlets/${page}/sales`, {
+      ...input, productId: form.dataset.id, expectedPrice: form.dataset.price,
+      requestId: form.dataset.requestId ||= crypto.randomUUID(),
+    }, "Sale recorded.");
+    if (form.id === "outlet-reverse-form") await change(`/outlets/${page}/sales/${form.dataset.id}/reverse`, {
+      ...input, cashReturned: form.elements.cashReturned?.checked === true,
+    }, "Sale reversed and stock restored.");
+    if (form.id === "amend-form") {
+      const endpoint = `/reservations/${form.dataset.id}`;
+      if (event.submitter?.value === "save") await change(`${endpoint}/amend`, { ...input, preview: JSON.parse(form.dataset.preview || "null") }, "Stay updated.");
+      else {
+        const preview = await post(`${endpoint}/preview-change`, input);
+        if (![...new FormData(form)].every(([key, value]) => value === input[key])) return;
+        form.dataset.preview = JSON.stringify(preview);
+        form.querySelector("[data-amend-quote]").textContent =
+          `Current bill ${money(preview.previousTotal)} · New bill ${money(preview.total)} · Deposit ${money(preview.deposit)} · Balance ${money(preview.balance)}`;
+        form.querySelector('[value="save"]').disabled = false;
+      }
+    }
+    if (form.id === "group-form") {
+      input.rooms = Array.from({ length: 6 }, (_, i) => ({ roomId: input["room" + i], guests: input["guests" + i] })).filter(item => item.roomId);
+      await change("/groups", input, "Group reservations saved.");
+    }
+    if (form.id === "split-form") await change(`/reservations/${form.dataset.id}/split`, input, "Split saved.");
+    if (form.id === "pre-arrival-form") await change(`/reservations/${form.dataset.id}/pre-arrival`,
+      { ...input, confirmed: form.elements.confirmed.checked }, "Arrival details saved.");
+    if (form.id === "preferences-form") await change("/preferences", input, "Preferences saved.", "PUT");
+    if (form.id === "maintenance-form") {
+      const photo = form.elements.photoFile?.files?.[0];
+      delete input.photoFile;
+      input.takeOutOfService = form.elements.takeOutOfService?.checked === true;
+      if (photo) {
+        if (photo.size > 1200000 || !["image/jpeg", "image/png"].includes(photo.type)) throw Error("Choose a JPEG or PNG smaller than 1.2 MB.");
+        const reader = new FileReader();
+        input.photo = await new Promise((resolve, reject) => {
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(Error("Could not read that photo."));
+          reader.readAsDataURL(photo);
+        });
+      }
+      await change(`/maintenance${form.dataset.id ? "/" + form.dataset.id : ""}`, input, "Maintenance ticket saved.");
+    }
+    if (form.id === "recover-form") {
+      await post("/email/recover", input);
+      modal.close();
+      toast("If a verified account matches, we’ll email a link.");
+    }
+    if (form.id === "account-link-form") {
+      await post(`/email/${form.dataset.kind}`, { ...input, token: form.dataset.token });
+      modal.close();
+      renderAuth();
+      prepareForms(app);
+      await init();
+      toast(form.dataset.kind === "reset" ? "Password reset. Sign in with your new password." : "Email verified.");
+    }
     if (form.id === "auth-form") {
       user = (
         await post(authTab === "register" ? "/register" : "/login", input)
@@ -1380,8 +1463,10 @@ document.addEventListener("submit", async (event) => {
         input,
         "Password changed. Other sessions signed out.",
       );
-    if (form.id === "settings-form")
+    if (form.id === "settings-form") {
       await change("/settings", input, "Resort settings saved.", "PUT");
+      catalogue = await api("/catalogue");
+    }
     if (form.id === "user-form")
       await change("/users", input, "Team member created.");
     if (form.id === "toggle-user-form")
@@ -1404,6 +1489,7 @@ document.addEventListener("submit", async (event) => {
         "Refund recorded.",
       );
     if (form.id === "report-filter") {
+      reportRange(input.from, input.to);
       if (input.from > input.to)
         throw Error("The start date must come before the end date.");
       reportFrom = input.from;
@@ -1427,9 +1513,34 @@ document.addEventListener(
   },
   true,
 );
+let calendarDrag = "";
+document.addEventListener("dragstart", event => {
+  const button = event.target.closest('.booking-calendar [draggable="true"]');
+  if (button) {
+    calendarDrag = button.dataset.id;
+    event.dataTransfer.setData("text/plain", calendarDrag);
+    event.dataTransfer.effectAllowed = "move";
+  }
+});
+document.addEventListener("dragend", () => { calendarDrag = ""; });
+document.addEventListener("dragover", event => {
+  if (calendarDrag && event.target.closest("[data-drop-room]")) event.preventDefault();
+});
+document.addEventListener("drop", event => {
+  const cell = event.target.closest("[data-drop-room]");
+  if (!cell || !calendarDrag) return;
+  event.preventDefault();
+  const stay = booking(calendarDrag);
+  calendarDrag = "";
+  if (stay) openModal("Preview booking move", amendForm(stay, state.rooms, { roomId: cell.dataset.dropRoom, arrival: cell.dataset.dropDate }));
+});
 document.addEventListener("input", (event) => {
-  if (souvenirShop.handleInput(event, render)) return;
   const form = event.target.form;
+  if (form?.id === "amend-form") {
+    delete form.dataset.preview;
+    form.querySelector('[value="save"]').disabled = true;
+    form.querySelector("[data-amend-quote]").textContent = "";
+  }
   if (form?.id === "resort-search") {
     ++searchRequest;
     clearTimeout(searchTimer);
@@ -1500,12 +1611,13 @@ setInterval(() => {
   if (
     user &&
     !modal.open &&
+    Date.now() - lastRefresh >= (["rooms", "stays", "calendar", "maintenance"].includes(page) ? 7000 : 29500) &&
     document.visibilityState === "visible" &&
     !document.activeElement?.matches("input,select,textarea") &&
     !document.querySelector("form[data-dirty=true]")
   )
     refresh({background:true}).catch(() => {});
-}, 30000);
+}, 7500);
 async function init() {
   app.innerHTML = '<div class="loading">Opening Albichide…</div>';
   try {
@@ -1516,6 +1628,8 @@ async function init() {
     }
     setupRequired = config.setupRequired;
     canCreateFirstAdmin = config.canCreateFirstAdmin;
+    ownerSetupCodeRequired = config.ownerSetupCodeRequired;
+    mailAvailable = config.mailAvailable;
     if (setupRequired) {
       if (location.hash !== "#signin") history.replaceState(null, "", "#signin");
       page = "signin";
@@ -1529,6 +1643,16 @@ async function init() {
       await refresh();
     } else render();
     prepareForms(app);
+    const params = new URLSearchParams(location.search);
+    if (params.has("reset") || params.has("verify")) {
+      const reset = params.has("reset");
+      const token = params.get(reset ? "reset" : "verify");
+      history.replaceState(null, "", location.pathname + (location.hash || "#signin"));
+      openModal(reset ? "Choose a new password" : "Verify your email", `<form id="account-link-form" data-token="${e(token)}"
+        data-kind="${reset ? "reset" : "confirm"}" class="workflow-form">${errorMarkup}
+        ${reset ? '<label>New password<input type="password" name="password" minlength="10" maxlength="128" autocomplete="new-password" required></label>' : "<p>Confirm that this email belongs to you.</p>"}
+        <button type="submit" class="btn primary">${reset ? "Reset password" : "Verify email"}</button></form>`);
+    }
     if (resortSectionForHash(location.hash)) requestAnimationFrame(() => resortNavigation?.navigate(location.hash, {instant:true}));
   } catch (err) {
     app.innerHTML = `<div class="connection-error"><h1>We couldn’t reach the resort.</h1><p>Please check your connection and try again. If the issue continues, contact reception.</p>${button("Try again", "reload", "", "primary")}</div>`;

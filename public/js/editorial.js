@@ -1,5 +1,7 @@
 import { money, today, shiftDate, nights } from "./domain.js";
-import { renderResortGallery } from "./resort-gallery.js?v=1.7.1";
+import { renderResortGallery } from "./resort-gallery.js?v=1.8.0";
+
+import { experiencesMarkup, galleryMarkup } from "./resort-extras.js";
 
 const escape = (value) =>
   String(value ?? "").replace(
@@ -117,7 +119,7 @@ export function roomCollection({ rooms, search, availableIds = null, checked = f
         ? `<button type="button" class="btn secondary room-reserve" data-action="room-category" data-id="${escape(alternative)}">Try ${alternative === "Air-conditioned" ? "air-conditioned" : "non air-conditioned"}</button>`
         : `<button type="button" class="btn secondary room-reserve" data-action="change-dates">Try other dates</button>`;
     }
-    return `<article class="stay-card" data-room-type="${escape(style.type)}"><div class="stay-photo"><img src="assets/${style.image}.jpg" alt="${escape(style.layout)}" loading="lazy" width="1000" height="667"></div><div class="stay-card-body"><h3>${style.name}</h3><p class="stay-rate">${room ? `From <strong>${money(room.rate).replace(".00", "")}</strong><span> / night</span>` : "Please ask reception"}</p><p class="room-card-status" id="room-status-${style.image}">${escape(detail)}</p>${action}</div></article>`;
+    return `<article class="stay-card" data-room-type="${escape(style.type)}"><div class="stay-photo"><img src="assets/${style.image}.jpg" alt="${escape(style.layout)}" loading="lazy" width="1000" height="667"></div><div class="stay-card-body"><h3>${style.name}</h3><p class="stay-rate">${room ? `From <strong>${money(room.rate).replace(".00", "")}</strong><span> / night</span>` : "Please ask reception"}</p><p class="room-card-status" id="room-status-${style.image}">${escape(detail)}</p><button type="button" class="room-gallery-link" data-action="room-gallery" data-id="${style.image}" data-room-id="${escape(room?.id)}" aria-label="View ${escape(style.name)} photos and details">View photos &amp; details</button>${action}</div></article>`;
   }).join("");
   const count = choices.length;
   const summary = loading ? "Checking rooms for your stay…" : checked ? `${count} room${count === 1 ? "" : "s"} available · ${escape(search.category.toLowerCase())}` : "Choose your dates and we’ll check available rooms.";
@@ -134,7 +136,7 @@ export function roomCollection({ rooms, search, availableIds = null, checked = f
 export function guestHeader({ user, themeButton, active = "resort" }) {
   const employee = user && user.role !== "Guest";
   const sectionLink = (id, label) => `<a href="#${id}" data-resort-section="${id}" aria-label="${label}" ${active === id ? 'aria-current="location"' : ""}>${id === "resort-rooms" ? '<span class="nav-wide">Rooms & stays</span><span class="nav-short">Rooms</span>' : label}</a>`;
-  return `<header class="resort-header"><a class="resort-wordmark" href="#resort" aria-label="Albichide Resort home"><span>ALBICHIDE</span><small>RESORT & RETREAT</small></a><nav class="resort-navigation" aria-label="Resort navigation">${sectionLink("resort", "The resort")}${sectionLink("resort-rooms", "Rooms & stays")}${sectionLink("resort-contact", "Contact")}<button type="button" class="resort-map-link" data-action="resort-map" aria-haspopup="dialog" aria-label="Resort map"><span class="nav-wide">Resort map</span><span class="nav-short">Map</span></button>${user ? `<a href="#${employee ? "dashboard" : "reservations"}" ${active === "reservations" ? 'aria-current="page"' : ""}>${employee ? "Workspace" : "My stays"}</a>${!employee ? `<a href="#payments" ${active === "payments" ? 'aria-current="page"' : ""}>Payments</a>` : ""}` : '<a href="#signin">Sign in</a>'}</nav><div class="resort-header-actions">${themeButton}${user ? `<button class="resort-account" data-action="account" aria-label="Open account menu">${escape(user.name.split(" ")[0])}</button>` : ""}</div></header>`;
+  return `<header class="resort-header"><a class="resort-wordmark" href="#resort" aria-label="Albichide Resort home"><span>ALBICHIDE</span><small>RESORT & RETREAT</small></a><nav class="resort-navigation" aria-label="Resort navigation">${sectionLink("resort", "The resort")}${sectionLink("resort-rooms", "Rooms & stays")}<button type="button" class="resort-map-link public-souvenir-link" data-action="browse-outlet" data-id="souvenir" aria-haspopup="dialog">Souvenir Shop</button>${sectionLink("resort-contact", "Contact")}<button type="button" class="resort-map-link" data-action="resort-map" aria-haspopup="dialog" aria-label="Resort map"><span class="nav-wide">Resort map</span><span class="nav-short">Map</span></button>${user ? `<a href="#${employee ? "dashboard" : "reservations"}" ${active === "reservations" ? 'aria-current="page"' : ""}>${employee ? "Workspace" : "My stays"}</a>${!employee ? `<a href="#payments" ${active === "payments" ? 'aria-current="page"' : ""}>Payments</a>` : ""}` : '<a href="#signin">Sign in</a>'}</nav><div class="resort-header-actions">${themeButton}${user ? `<button class="resort-account" data-action="account" aria-label="Open account menu">${escape(user.name.split(" ")[0])}</button>` : ""}</div></header>`;
 }
 export function guestFooter({ contact = "", user }) {
   return `<footer class="resort-footer compact-footer"><span>© ${new Date().getFullYear()} Albichide Resort · Philippines</span><div id="resort-contact">${contact ? `<span class="reception-contact">${escape(contact)}</span>` : "Questions about your stay?"}<button class="footer-help" data-action="guest-help">Contact reception</button></div></footer>`;
@@ -148,6 +150,8 @@ export function renderResort({
   themeButton,
   contact = "",
   personalNextStep = "",
+  location = "",
+  directions = "",
   active = "resort",
 }) {
   return `<div class="editorial-site compact-resort" id="resort">
@@ -185,6 +189,7 @@ export function renderResort({
         <div id="room-collection">${roomCollection({ rooms, search, availableIds, checked })}</div>
       </section>
       ${personalNextStep ? `<div class="personal-stay">${personalNextStep}</div>` : ""}
+      ${experiencesMarkup({ location, directions })}
       <section class="compact-policies" aria-label="Before you book">
         <details><summary>50% deposit</summary><p>Pay half of your booked room nights and bedding. Reception verifies your payment before confirming the reservation.</p></details>
         <details><summary>Beds & guest limits</summary><p>Single: 1. Double: 2. Family: up to 5, with an extra mattress or bed for the fifth guest. Group: up to 12. Extra bedding does not raise these limits.</p></details>
@@ -195,7 +200,6 @@ export function renderResort({
   </div>`;
 }
 
-export function roomDetailsMarkup(room) {
-  const style = ROOM_STYLES.find((s) => s.type === room.type);
-  return `<div class="room-detail-photograph"><img src="assets/${style.image}.jpg" alt="${escape(style.layout)}" width="1000" height="667"></div><div class="room-detail-copy"><p class="eyebrow">${escape(room.category)}</p><h3>${style.name}</h3><p>${style.description}</p><dl class="room-details-list"><div><dt>Your room</dt><dd>${escape(room.name)} · ${escape(room.id)}</dd></div><div><dt>Guests</dt><dd>${style.capacity}</dd></div><div><dt>Beds</dt><dd>${style.layout}</dd></div><div><dt>Nightly rate</dt><dd>${money(room.rate)}</dd></div></dl><p class="room-detail-note">Reserve with a 50% accommodation deposit. Extra bedding is priced per night and shown before you confirm.</p><button type="button" class="btn primary full" data-action="reserve-room" data-id="${escape(room.id)}">Reserve this room</button></div>`;
+export function roomDetailsMarkup(room, style = ROOM_STYLES.find(item => item.type === room?.type)) {
+  return galleryMarkup(style, room);
 }

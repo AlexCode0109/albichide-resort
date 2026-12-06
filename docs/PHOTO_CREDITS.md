@@ -21,3 +21,5 @@ The reception, restaurant, bar, and shop previews in `public/assets/map-*.jpg` a
 - A bartender serves two guests at the garden bar.
 - Two guests have lunch beside the open restaurant windows.
 - A shop attendant welcomes a guest browsing woven goods.
+
+The `single-wide.jpg`, `double-wide.jpg`, `family-wide.jpg` and `company-wide.jpg` gallery views are AI-generated wider illustrations derived from the corresponding room reference photos. They illustrate the layouts alongside the original files. The tote, hat, mug and eight magnet product photos are included from the team's [merged souvenir PR](https://github.com/AlexCode0109/albichide-resort/pull/1).

@@ -1,0 +1,71 @@
+.room-gallery-link { display: block; width: fit-content; border: 0; padding: 5px 0; margin: 0 0 9px; background: none; color: var(--ink); font: inherit; font-size: .86rem; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.room-gallery-link:hover { color: var(--copper); }
+.room-album { display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; }
+.room-album figure { margin: 0; min-width: 0; }
+.room-album img,.experience-card img,.public-product img,.public-outlet-hero img { display: block; width: 100%; object-fit: cover; }
+.room-album img { aspect-ratio: 3/2; height: auto; border-radius: 8px; border: 1px solid var(--border); }
+.room-album figcaption { margin-top: 3px; color: var(--muted); font-size: .82rem; }
+.album-details { padding-top: 12px; }
+.album-details p { color: var(--muted); }
+.album-details dl { margin: .7rem 0; }
+.room-gallery-link:focus-visible,.experience-card button:focus-visible,.public-product summary:focus-visible { outline: 2px solid var(--copper); outline-offset: 3px; }
+.resort-experiences { max-width: 1800px; margin: 28px auto 0; padding: 34px clamp(18px,4vw,64px); background: var(--surface-soft); }
+.experiences-heading h2 { font-family: var(--serif); font-size: clamp(2rem,4vw,3.25rem); font-weight: 400; margin: 0 0 16px; }
+.experience-grid,.public-product-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+.experience-card,.public-product { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.experience-card > div,.public-product > div { padding: 14px; }
+.experience-card img,.public-product img { aspect-ratio: 16/9; height: auto; }
+.experience-card h3,.public-product h3,.visit-note h3 { font-family: var(--serif); font-size: 1.65rem; font-weight: 500; margin: 0 0 4px; }
+.experience-card p,.visit-note p,.public-product p { color: var(--muted); font-size: .9rem; margin: 0 0 10px; }
+.visit-note { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.public-outlet-hero img { aspect-ratio: 2.8; height: auto; border-radius: 8px; }
+.public-outlet-hero p { margin: 12px 0; }
+.public-product details { margin-top: 6px; }
+.public-product summary { cursor: pointer; }
+.product-photo-strip { display: flex; gap: 5px; overflow: auto; }
+.product-photo-strip img { width: 90px; flex: 0 0 90px; }
+@media (max-width:680px) {
+  .experience-grid,.public-product-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .experience-card:first-child { grid-column: 1/-1; }
+  .public-outlet-hero img { aspect-ratio: 1.8; }
+  .room-album { grid-template-columns: 1fr; gap: 10px; }
+}
+.workflow-form { display: grid; gap: 13px; }
+.workflow-form .checkbox-line { display: flex; align-items: center; gap: .5rem; }
+.workflow-form .checkbox-line input { inline-size: auto; margin: 0; min-height: auto; }
+.workflow-fields { display: grid; gap: 12px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.outlet-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.operation-empty { padding: 18px 22px; color: var(--muted); }
+.booking-calendar { min-width: 760px; }
+.booking-calendar th:first-child { white-space: nowrap; }
+.booking-calendar td { min-width: 78px; }
+.booking-calendar [draggable=true] { cursor: grab; }
+.booking-calendar .calendar-drop { outline: 2px solid var(--copper); outline-offset: -2px; }
+.maintenance-photo { max-width: 100%; max-height: 340px; object-fit: contain; justify-self: start; }
+.amend-quote:empty { display: none; }
+.amend-quote { padding: 10px; border-radius: 6px; background: var(--surface-soft); }
+.resort-report { padding: clamp(16px, 3vw, 30px); margin-bottom: 18px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: var(--radius); }
+.report-title h3 { font: 400 2.15rem/1.12 var(--serif); margin: 4px 0; }
+.report-title p:last-child { color: var(--muted); }
+.report-summary { display: grid; gap: 10px; grid-template-columns: repeat(3,minmax(0,1fr)); margin: 16px 0; }
+.report-summary > div { display: grid; gap: 4px; padding: 10px; background: var(--surface-soft); border-radius: 6px; }
+.report-summary span { font-size: .85rem; }
+.report-summary strong { font-size: clamp(.92rem, 2vw, 1.2rem); overflow-wrap: anywhere; }
+.report-chart,.report-outlet,.report-activity { margin-top: 16px; }
+.report-chart h4,.report-outlet h4,.report-activity h4 { margin: 0 0 8px; }
+.report-chart ul { padding: 0; margin: 0; list-style: none; }
+.report-chart li { display: grid; grid-template-columns: 7rem 1fr minmax(5rem, auto); align-items: center; gap: 8px; padding: 4px 0; font-size: .85rem; }
+.report-track { display: block; height: 9px; border-radius: 5px; background: var(--surface-soft); }
+.report-track span { display: block; height: 100%; width: var(--bar); border-radius: 5px; background: var(--copper); }
+.report-track span.negative { background: #aa5443; }
+.report-note { margin: 14px 0 0; }
+@media (max-width: 540px) {
+  .report-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .report-chart li { grid-template-columns: 6.3rem 1fr auto; }
+}
+@media print {
+  .report-print { padding: 0; border: 0; margin: 0; --ink: #21362b; --muted: #455650; --surface: #fff; --surface-soft: #eef1ed; --copper: #886627; }
+  .report-print .report-summary,.report-print .report-chart { print-color-adjust: exact; }
+  .report-print .report-outlet,.report-print tr { break-inside: avoid; }
+  .report-print thead { display: table-header-group; }
+}

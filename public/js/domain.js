@@ -4,7 +4,7 @@ export const ADDONS = [
   { id: "mattress", name: "Extra mattress", rate: 250 },
   { id: "bed", name: "Extra bed", rate: 400 },
 ];
-export const CLOSED = ["Checked out", "Cancelled", "No-show"];
+export const CLOSED = ["Checked out", "Cancelled", "No-show", "Expired"];
 export const money = (amount) =>
   new Intl.NumberFormat("en-PH", {
     style: "currency",

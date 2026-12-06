@@ -239,6 +239,8 @@ test("first admin setup, account boundaries, persistence, and full resort workfl
       assert.deepEqual(Object.keys(result.data).sort(), [
         "cancellationPolicy",
         "contact",
+        "directions",
+        "location",
         "rooms",
       ]);
       assert.deepEqual(Object.keys(result.data.rooms[0]).sort(), [
