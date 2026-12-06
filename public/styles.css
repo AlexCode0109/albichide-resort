@@ -846,6 +846,21 @@ td small {
   align-items: center;
   gap: 10px;
 }
+.souvenir-item-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 250px;
+}
+.souvenir-item-image {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #f4f2ee;
+}
 .guest-cell .avatar {
   width: 33px;
   height: 33px;
