@@ -12,9 +12,14 @@ import { DatabaseSync } from "node:sqlite";
 import * as rules from "./public/js/domain.js";
 import { RELEASE } from "./public/js/release.js";
 import { seedState } from "./public/js/store.js";
+import * as work from "./public/js/workflows.js";
+import { openOperations } from "./server-operations.mjs";
+import { openMail } from "./server-mail.mjs";
 
 const root = path.resolve(fileURLToPath(new URL("./public/", import.meta.url)));
 const production = process.env.NODE_ENV === "production";
+const ownerSetupCode = process.env.OWNER_SETUP_CODE || "";
+const setupAllowed = !production || (ownerSetupCode.length >= 20 && ownerSetupCode.length <= 200);
 const dataDir =
   process.env.DATA_DIR ||
   fileURLToPath(new URL("./data/resort/", import.meta.url));
@@ -26,6 +31,9 @@ CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id TEXT NOT NULL
 CREATE TABLE IF NOT EXISTS resort(id INTEGER PRIMARY KEY CHECK(id=1),data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id TEXT NOT NULL,action TEXT NOT NULL,details TEXT NOT NULL,created_at TEXT NOT NULL);
 `);
+const columns = new Set(db.prepare("PRAGMA table_info(users)").all().map(row => row.name));
+if (!columns.has("department")) db.exec("ALTER TABLE users ADD COLUMN department TEXT NOT NULL DEFAULT 'General'");
+if (!columns.has("email_verified")) db.exec("ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0");
 const hashToken = (v) => createHash("sha256").update(v).digest("hex");
 const hashPassword = (password) => {
   const salt = randomBytes(16).toString("hex");
@@ -53,7 +61,8 @@ function emailCheck(email) {
     throw Error("Enter a valid email address.");
   return email.trim().toLowerCase();
 }
-function addUser({ name, email, phone = "", password, role = "Guest" }) {
+function addUser({ name, email, phone = "", password, role = "Guest", department = "General" }) {
+  if (!work.DEPARTMENTS.includes(department)) throw Error("Choose a staff department.");
   if (typeof name !== "string" || !name.trim() || name.length > 80)
     throw Error("Enter a name of up to 80 characters.");
   passwordCheck(password);
@@ -61,7 +70,7 @@ function addUser({ name, email, phone = "", password, role = "Guest" }) {
   const id = randomBytes(12).toString("hex");
   try {
     db.prepare(
-      "INSERT INTO users(id,name,email,phone,password,role) VALUES(?,?,?,?,?,?)",
+      "INSERT INTO users(id,name,email,phone,password,role,department) VALUES(?,?,?,?,?,?,?)",
     ).run(
       id,
       name.trim(),
@@ -69,6 +78,7 @@ function addUser({ name, email, phone = "", password, role = "Guest" }) {
       String(phone).slice(0, 40),
       hashPassword(password),
       role,
+      department,
     );
   } catch (e) {
     if (e.message.includes("UNIQUE"))
@@ -87,10 +97,12 @@ const safeUser = (u) => ({
   email: u.email,
   phone: u.phone,
   role: u.role,
+  department: u.department || "General",
+  emailVerified: !!u.email_verified,
   enabled: !!u.enabled,
 });
 const load = () =>
-  JSON.parse(db.prepare("SELECT data FROM resort WHERE id=1").get().data);
+  work.applyHoldExpiry(JSON.parse(db.prepare("SELECT data FROM resort WHERE id=1").get().data));
 const hasAccounts = db.prepare("SELECT 1 FROM users LIMIT 1");
 const enabledAdmin = db.prepare("SELECT 1 FROM users WHERE role='Admin' AND enabled=1 LIMIT 1");
 const audit = (u, action, details) =>
@@ -124,13 +136,13 @@ function json(res, status, body) {
   });
   res.end(JSON.stringify(body));
 }
-async function body(req) {
+async function body(req, limit = 20000) {
   if (!String(req.headers["content-type"] || "").startsWith("application/json"))
     throw Error("Send JSON data.");
   let content = "";
   for await (const chunk of req) {
     content += chunk;
-    if (content.length > 20000) throw Error("Request too large.");
+    if (content.length > limit) throw Error("Request too large.");
   }
   return content ? JSON.parse(content) : {};
 }
@@ -197,15 +209,38 @@ function ownReservation(state, id, user) {
 }
 function visibleState(user) {
   const state = load();
+  operations.seedOutlets(state);
   if (user.role === "Guest") {
+    const preference = state.preferences?.[user.id] || {};
+    const outlets = Object.fromEntries(Object.keys(work.OUTLETS).map(id => [id, operations.visibleProducts(state, id)]));
     state.reservations = state.reservations.filter((r) => r.userId === user.id);
     const ids = new Set(state.reservations.map((r) => r.id));
     state.paymentRequests = (state.paymentRequests || []).filter((p) =>
       ids.has(p.reservationId),
     );
+    const { rooms, settings, reservations, paymentRequests } = state;
+    return { rooms, settings, reservations, paymentRequests, preference, catalogues: outlets };
   }
+  if (!work.isFrontDesk(user)) {
+    const accepted = Object.keys(work.OUTLETS).filter(id => work.canRunOutlet(user, id));
+    const outlets = Object.fromEntries(accepted.map(id => [id, state.outlets[id]]));
+    const reservations = state.reservations.filter(stay => work.isHousekeeping(user) || stay.status === "Checked in")
+      .map(({ id, roomId, arrival, departure, status }) => ({ id, roomId, arrival, departure, status }));
+    return { rooms: state.rooms, reservations, paymentRequests: [], settings: {}, outlets,
+      maintenance: work.isHousekeeping(user) ? state.maintenance || [] : [] };
+  }
+  for (const stay of state.reservations) {
+    if (!rules.CLOSED.includes(stay.status) && state.preferences?.[stay.userId]?.notes)
+      stay.returningPreferences = state.preferences[stay.userId].notes;
+  }
+  state.outlets = Object.fromEntries(Object.entries(state.outlets).filter(([id]) => work.canRunOutlet(user, id)));
+  delete state.preferences;
   return state;
 }
+
+const mail = openMail({ db, hashToken, hashPassword, passwordCheck, load, audit });
+const operations = openOperations({ db, dataDir, load, transaction, body, json, ownReservation, audit });
+if (production) operations.scheduleBackups();
 
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -239,7 +274,9 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, {
           version: RELEASE,
           setupRequired: !resortOpen,
-          canCreateFirstAdmin: !resortOpen && !hasAccounts.get(),
+          canCreateFirstAdmin: !resortOpen && !hasAccounts.get() && setupAllowed,
+          ownerSetupCodeRequired: production && !hasAccounts.get(),
+          mailAvailable: mail.available,
         });
       if (!resortOpen && !isRegistration) {
         return json(res, 503, { error: "Albichide will open when an administrator is available." });
@@ -271,7 +308,11 @@ const server = http.createServer(async (req, res) => {
             db.exec("ROLLBACK");
             return json(res, 503, { error: "Ask the resort owner to restore administrator access." });
           }
-          u = addUser({ ...input, role: firstAccount ? "Admin" : "Guest" });
+          if (firstAccount && production && (!setupAllowed ||
+              typeof input.ownerSetupCode !== "string" ||
+              !timingSafeEqual(Buffer.from(hashToken(input.ownerSetupCode), "hex"), Buffer.from(hashToken(ownerSetupCode), "hex"))))
+            throw Object.assign(Error("Enter the owner setup code configured for this deployment."), { status: 403 });
+          u = addUser({ ...input, role: firstAccount ? "Admin" : "Guest", department: "General" });
           db.exec("COMMIT");
         } catch (error) {
           db.exec("ROLLBACK");
@@ -303,8 +344,13 @@ const server = http.createServer(async (req, res) => {
           ),
           contact: state.settings?.contact || "",
           cancellationPolicy: state.settings?.cancellationPolicy || "",
+          location: state.settings?.location || "",
+          directions: state.settings?.directions || "",
         });
       }
+      const publicOutlet = /^\/api\/catalogue\/(bar|restaurant|souvenir)$/.exec(route);
+      if (publicOutlet && method === "GET")
+        return json(res, 200, { products: operations.visibleProducts(load(), publicOutlet[1]) });
       if (route === "/api/availability" && method === "GET") {
         const arrival = url.searchParams.get("arrival"),
           departure = url.searchParams.get("departure");
@@ -318,9 +364,29 @@ const server = http.createServer(async (req, res) => {
             .map((r) => r.id),
         });
       }
+      if (route === "/api/email/recover" && method === "POST") {
+        mail.ensureAvailable();
+        rateLimit(req, "recover", 8);
+        const input = await body(req);
+        const email = emailCheck(input.email);
+        const account = db.prepare("SELECT * FROM users WHERE enabled=1 AND email_verified=1 AND email=?").get(email);
+        if (account) void mail.sendAccountLink(account, "reset").catch(() => console.error("Albichide recovery email failed"));
+        return json(res, 202, { ok: true });
+      }
+      if (["/api/email/reset", "/api/email/confirm"].includes(route) && method === "POST") {
+        rateLimit(req, "email-link", 30);
+        mail.useAccountLink(await body(req), route.endsWith("/reset") ? "reset" : "verify");
+        return json(res, 200, { ok: true });
+      }
       const user = getSession(req);
       if (!user)
         return json(res, 401, { error: "Please sign in to continue." });
+      if (route === "/api/email/verify" && method === "POST") {
+        mail.ensureAvailable();
+        rateLimit(req, "send-verification", 8);
+        if (!user.email_verified) await mail.sendAccountLink(user, "verify");
+        return json(res, 202, { ok: true });
+      }
       if (route === "/api/me" && method === "GET")
         return json(res, 200, { user: safeUser(user) });
       if (route === "/api/logout" && method === "POST") {
@@ -359,6 +425,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (route === "/api/state" && method === "GET")
         return json(res, 200, visibleState(user));
+      if (await operations.handle(req, res, route, method, user)) return;
       if (route === "/api/settings" && method === "PUT") {
         requireRole(user, "Admin");
         const input = await body(req);
@@ -375,6 +442,9 @@ const server = http.createServer(async (req, res) => {
           !input.cancellationPolicy.trim()
         )
           throw Error("Enter payment instructions and a cancellation policy.");
+        const location = work.boundedText(input.location, 200, "Location");
+        const directions = work.boundedText(input.directions, 500, "Directions URL");
+        if (directions && new URL(directions).protocol !== "https:") throw Error("Use an HTTPS link for directions.");
         const settings = transaction(
           user,
           "Updated resort settings",
@@ -383,6 +453,7 @@ const server = http.createServer(async (req, res) => {
               paymentInstructions: input.paymentInstructions.trim(),
               contact: input.contact.trim(),
               cancellationPolicy: input.cancellationPolicy.trim(),
+              location, directions,
             };
             return state.settings;
           },
@@ -390,6 +461,7 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, settings);
       }
       if (route === "/api/reservations" && method === "POST") {
+        if (user.role !== "Guest" && !work.isFrontDesk(user)) requireRole(user, "Admin");
         const input = await body(req);
         const r = transaction(user, "Created reservation", (state) => {
           const data =
@@ -402,7 +474,7 @@ const server = http.createServer(async (req, res) => {
                   recordDeposit: false,
                 }
               : input;
-          const booking = rules.createReservation(state, data);
+          const booking = work.stampDepositDeadline(rules.createReservation(state, data));
           const existingGuest = data.email
             ? db
                 .prepare(
@@ -414,6 +486,7 @@ const server = http.createServer(async (req, res) => {
             user.role === "Guest" ? user.id : existingGuest?.id || null;
           return booking;
         });
+        mail.enqueue(r, r.status === "Confirmed" ? "confirmed" : "received");
         return json(res, 201, r);
       }
       const bookingRoute = route.match(
@@ -422,6 +495,7 @@ const server = http.createServer(async (req, res) => {
       if (bookingRoute && method === "POST") {
         const [, id, action] = bookingRoute,
           input = await body(req);
+        if (user.role !== "Guest" && !work.isFrontDesk(user)) requireRole(user, "Admin");
         const result = transaction(user, action, (state) => {
           const r = ownReservation(state, id, user);
           if (action === "cancel") {
@@ -510,6 +584,7 @@ const server = http.createServer(async (req, res) => {
               throw Error(
                 "Review the pending payment request first to avoid recording it twice.",
               );
+            const share = work.validateSharePayment(r, input);
             const receipt = rules.recordPayment(
               state,
               id,
@@ -518,6 +593,8 @@ const server = http.createServer(async (req, res) => {
               input.reference || "",
             );
             if (input.requestId) receipt.requestId = input.requestId;
+            if (share) Object.assign(receipt, share);
+            if (r.status === "Confirmed") mail.enqueue(r, "confirmed");
             return receipt;
           }
           if (action === "charge") return rules.addRoomCharge(state, id, input);
@@ -558,7 +635,7 @@ const server = http.createServer(async (req, res) => {
         /^\/api\/payment-requests\/([^/]+)\/(approve|reject)$/,
       );
       if (reviewRoute && method === "POST") {
-        requireRole(user, "Employee", "Admin");
+        if (!work.isFrontDesk(user)) requireRole(user, "Admin");
         const [, id, action] = reviewRoute;
         const result = transaction(user, `Payment ${action}`, (state) => {
           const p = state.paymentRequests.find((p) => p.id === id);
@@ -573,6 +650,8 @@ const server = http.createServer(async (req, res) => {
               p.reference,
             );
             p.receiptId = receipt.id;
+            const stay = state.reservations.find(item => item.id === p.reservationId);
+            if (stay?.status === "Confirmed") mail.enqueue(stay, "confirmed");
           }
           p.status = action === "approve" ? "Approved" : "Rejected";
           p.reviewedBy = user.id;
@@ -582,40 +661,12 @@ const server = http.createServer(async (req, res) => {
       }
       const roomRoute = route.match(/^\/api\/rooms\/([^/]+)$/);
       if (roomRoute && method === "PUT") {
-        requireRole(user, "Employee", "Admin");
+        if (!work.isHousekeeping(user)) requireRole(user, "Admin");
         const input = await body(req);
         const result = transaction(user, "Updated room", (state) => {
           const r = state.rooms.find((r) => r.id === roomRoute[1]);
           if (!r) throw Error("Room not found.");
-          if (
-            input.condition !== undefined &&
-            input.condition !== r.condition
-          ) {
-            if (
-              !["Ready", "Housekeeping", "Maintenance"].includes(
-                input.condition,
-              )
-            )
-              throw Error("Invalid room condition.");
-            if (
-              state.reservations.some(
-                (b) => b.roomId === r.id && b.status === "Checked in",
-              )
-            )
-              throw Error(
-                "An occupied room cannot change housekeeping status.",
-              );
-            if (
-              input.condition === "Maintenance" &&
-              state.reservations.some(
-                (b) => b.roomId === r.id && !rules.CLOSED.includes(b.status),
-              )
-            )
-              throw Error(
-                "Move or cancel upcoming reservations before taking this room out of service.",
-              );
-            r.condition = input.condition;
-          }
+          if (input.condition !== undefined) work.setRoomCondition(state, r, input.condition);
           if (input.rate !== undefined) {
             requireRole(user, "Admin");
             if (

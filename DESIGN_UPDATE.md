@@ -1,6 +1,14 @@
-# Albichide v1.7.1 — clearer menus and resort photos
+# Albichide v1.8.0 — resort details and staff workflows
 
 This is the complete updated project. Use **START_HERE.md** to keep existing accounts and reservations.
+
+## What changed in v1.8.0
+
+- Public souvenir navigation opens the catalogue with PR #1's product photos and descriptions. Guests can browse before signing in.
+- All four room types have a two-photo gallery with the original image, a wider concept view, bed layout, capacity, and inclusions.
+- The resort introduces its pool and shared spaces, with a configurable location and directions link.
+- Staff can preview stay changes, book groups, split bills, track shared outlet stock and sales, and attach a photo to a maintenance ticket.
+- Reports have date filters, daily totals, CSV and a print/save PDF view. The hosting guide covers owner setup, email configuration and backup recovery.
 
 ## What changed in v1.7.1
 

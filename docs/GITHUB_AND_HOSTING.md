@@ -14,12 +14,37 @@ Keep existing installations if Node is version 24 or newer and Git responds. VS 
 
 If missing, get Node from https://nodejs.org/en/download and Git from https://git-scm.com/downloads. Close and reopen VS Code after installing.
 
+## Update the existing GitHub repository
+
+The v1.8.0 patch was checked against `main` at `df33fd2`, after merged PR #1. It includes the new images as well as the source changes. Save `Albichide_v1.8.0_GitHub.patch` to Downloads. In the VS Code PowerShell terminal for your existing clone, start from a clean working tree:
+
+```powershell
+git status
+git switch main
+git pull --ff-only
+git switch -c feature/albichide-1.8.0
+git apply --check --ignore-space-change "$env:USERPROFILE\Downloads\Albichide_v1.8.0_GitHub.patch"
+```
+
+If the last command succeeds, apply and verify the patch:
+
+```powershell
+git apply --ignore-space-change "$env:USERPROFILE\Downloads\Albichide_v1.8.0_GitHub.patch"
+npm run check
+npm test
+git add -A
+git commit -m "Add Albichide 1.8.0 guest and staff workflows"
+git push -u origin feature/albichide-1.8.0
+```
+
+Open a pull request to `main`. If `git apply --check` reports a conflict, stop there and review the overlap with the newer changes. The release ZIP can also be run from a separate test folder.
+
 ## Publish from VS Code
 
 1. Open the project folder.
 2. Select **Source Control** on the left, then **Initialize Repository** if shown.
 3. Stage the project files, enter `Initial resort management system`, and commit.
-4. Choose **Publish to GitHub**, sign in, and choose a private repository named `albichide-resort`.
+4. Choose **Publish to GitHub**, sign in, and choose the visibility you want for the source. Keep access restricted if you intend to share only with group members.
 5. On GitHub, open the repository’s **Settings → Collaborators** and invite your groupmates.
 
 The `.gitignore` excludes the database, passwords in `.env`, dependencies, and hosting state. Review the staged files before publishing. Share the repository URL with your groupmates; do not send the live database or passwords through Git.
@@ -61,12 +86,37 @@ Open a pull request on GitHub and have a teammate review it before merging. Give
 1. Sign in at https://railway.com and choose **New Project → Deploy from GitHub repo**.
 2. Select the repository. The included `Dockerfile` runs Node 24 and the server.
 3. Add a persistent volume mounted at **`/app/data`**.
-4. Set environment variables: `NODE_ENV=production`, `DATA_DIR=/app/data`, `RAILWAY_RUN_UID=0`. The last setting follows Railway’s documented fix for writing to a mounted volume from this image. Railway supplies `PORT`; do not hard-code a public port.
-5. Generate the service’s public domain. Set `APP_ORIGIN` to that exact `https://...` origin, without a trailing slash, and redeploy.
-6. Open the website and create the first admin before sharing the URL with guests.
-7. Add reception/payment policies, review room rates, and create staff accounts.
+4. Set `NODE_ENV=production`, `DATA_DIR=/app/data` and `RAILWAY_RUN_UID=0`. The UID setting lets this image write to the mounted volume. Railway supplies `PORT`.
+5. Generate the service's public domain. Set `APP_ORIGIN` to the exact HTTPS origin without a trailing slash. On a new database, set a private `OWNER_SETUP_CODE` of 20–200 characters. Generate one locally with `node -e "console.log(require('node:crypto').randomBytes(24).toString('hex'))"` and keep it in Railway variables.
+6. Deploy. Open the domain and create the first administrator with the setup code. Existing databases with an enabled administrator can sign in without the code.
+7. Enter reception details, local directions, deposit instructions and cancellation terms in **Resort settings**. Review room rates and add department-specific staff.
 
-Keep one server replica when using this SQLite volume. A database saved only to the container filesystem can disappear during deployment. Back up the persistent database consistently; do not copy just the main SQLite file while WAL writes are active. Stop the server for a manual backup, or use SQLite’s supported backup facilities.
+Use one server replica with the SQLite volume. The running server creates the database as soon as it starts. When Railway has `DATA_DIR=/app/data` and a volume at `/app/data`, accounts, products and bookings share that persistent database. Local and hosted copies have separate data.
+
+### Back up and test recovery
+
+The app makes a SQLite snapshot after startup and every 24 hours while the service runs, retaining seven snapshots on the volume. In **Resort settings**, **Download database backup** makes a fresh snapshot. Keep a copy off Railway in a private location. The backup includes user records and password hashes.
+
+From your local project, restore to an unused folder and run a separate server:
+
+```powershell
+node scripts/restore-backup.mjs "C:/path/to/albichide-backup.sqlite" "./restore-check"
+$env:DATA_DIR = "./restore-check"
+$env:PORT = "3001"
+npm start
+```
+
+Open http://localhost:3001, sign in and confirm the expected account, reservation and stock counts. The restore verifies database integrity and clears existing sessions and email links. It refuses to overwrite a database. Stop the review server and close that PowerShell terminal to clear its environment overrides. For production recovery, rehearse on a separate service or volume before replacing live storage.
+
+### Enable email delivery
+
+Set `RESEND_API_KEY`, `MAIL_FROM` (a verified sender at your Resend domain), and the deployed HTTPS `APP_ORIGIN`. Start by verifying one test account and requesting a reset link. Test both booking confirmation and the reminder for an arrival tomorrow in Philippine time. Timely reminders require the service to be running.
+
+### Live rehearsal
+
+1. On a phone, open the public resort, open **Souvenir Shop**, choose a room, and book a test stay. Verify that checkout dates, 50% deposit, and payment instructions are correct.
+2. On a staff computer, verify the test reference, check in, post an outlet charge, settle the balance, check out and open the receipt preview. Use a test booking and dummy references on a rehearsal deployment.
+3. Redeploy without changing the volume. Confirm the same account can log in and the booking, receipt, and stock still appear. Download a backup and repeat the restore check.
 
 Railway’s official Free plan currently supplies limited monthly usage credit; the introductory trial and ongoing free tier have different limits. Staying free depends on actual usage. Review https://docs.railway.com/pricing/free-plan and https://docs.railway.com/volumes/reference before deployment.
 
