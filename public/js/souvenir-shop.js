@@ -38,5 +38,6 @@ export const DEFAULT_SOUVENIRS = [
 ];
 
 export function souvenirPhotos(product) {
+  if (Array.isArray(product?.images) && product.images.length) return product.images;
   return DEFAULT_SOUVENIRS.find(item => item.id === product.id)?.images || [];
 }

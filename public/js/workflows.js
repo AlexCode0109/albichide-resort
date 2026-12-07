@@ -121,20 +121,29 @@ export function splitAmount(amount, people) {
 export function outletState(state, id) {
   if (!Object.hasOwn(OUTLETS, id)) throw Error("Unknown outlet.");
   state.outlets ||= {};
-  return state.outlets[id] ||= { products: [], sales: [] };
+  return state.outlets[id] ||= { products: [], sales: [], orders: [] };
 }
 export function saveProduct(state, id, input) {
   const outlet = outletState(state, id);
   const name = boundedText(input.name, 80, "Product name", true);
   const description = boundedText(input.description, 220, "Description");
+  const category = boundedText(input.category, 80, "Category");
   const price = round(Number(input.price));
   const stock = Number(input.stock);
+  const status = boundedText(input.status, 30, "Product status") || "Available";
+  if (!["Available", "Reserved", "Packed", "Unavailable"].includes(status))
+    throw Error("Choose a valid souvenir status.");
+  const images = typeof input.imageUrls === "string"
+    ? input.imageUrls.split(/[,\n]/).map(value => value.trim()).filter(Boolean).slice(0, 12)
+    : [];
+  if (images.some(image => !/^assets\/[^\s]+$/.test(image) && !/^https?:\/\//i.test(image)))
+    throw Error("Image links must be assets paths or http(s) URLs.");
   if (!Number.isFinite(price) || price < 0.01 || price > 1000000) throw Error("Enter a valid product price.");
   if (!Number.isInteger(stock) || stock < 0 || stock > 100000) throw Error("Enter a stock count between 0 and 100,000.");
   const existing = outlet.products.find(product => product.id === input.productId);
   if (input.productId && !existing) throw Error("Product no longer exists.");
   if (existing && Number(input.version) !== (existing.version || 0)) throw Error("Stock changed. Reopen the product before editing.");
-  const data = { name, description, price, stock, active: input.active !== false };
+  const data = { name, description, category, price, stock, status, images, active: input.active !== false };
   if (existing) return Object.assign(existing, data, { version: (existing.version || 0) + 1 });
   const product = { id: crypto.randomUUID(), ...data, version: 0 };
   outlet.products.push(product);
@@ -183,6 +192,99 @@ export function reverseSale(state, id, saleId, input) {
   product.stock += sale.quantity;
   product.version = (product.version || 0) + 1;
   return Object.assign(sale, { status: "Reversed", reason, reversedDate: today() });
+}
+
+export function createSouvenirOrder(state, user, input, now = new Date()) {
+  if (!state.reservations) throw Error("A checked-in room is required.");
+  const reservation = state.reservations.find(stay =>
+    stay.id === input.reservationId && stay.userId === user.id && stay.status === "Checked in");
+  if (!reservation) throw Error("Choose one of your checked-in stays.");
+  const mode = input.mode === "Reserve" ? "Reserve" : "Purchase";
+  if (!Array.isArray(input.items) || !input.items.length || input.items.length > 20)
+    throw Error("Choose at least one souvenir.");
+
+  const outlet = outletState(state, "souvenir");
+  outlet.orders ||= [];
+  const orderItems = [];
+  for (const requested of input.items) {
+    const product = outlet.products.find(item => item.id === requested.productId && item.active);
+    const quantity = Number(requested.quantity);
+    if (!product || product.status === "Unavailable" || product.status === "Reserved" ||
+      !Number.isInteger(quantity) || quantity < 1 || quantity > 100 || quantity > product.stock)
+      throw Error("One or more souvenirs are no longer available.");
+    orderItems.push({
+      productId: product.id,
+      name: product.name,
+      quantity,
+      unitPrice: product.price,
+      amount: round(product.price * quantity),
+    });
+  }
+  const orderId = boundedText(input.requestId, 80, "Order retry ID", true);
+  const existing = outlet.orders.find(order => order.id === orderId);
+  if (existing) return existing;
+
+  const createdAt = now.toISOString();
+  const reservedUntil = mode === "Reserve"
+    ? new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString()
+    : null;
+  const order = {
+    id: orderId,
+    userId: user.id,
+    reservationId: reservation.id,
+    mode,
+    items: orderItems,
+    amount: round(orderItems.reduce((sum, item) => sum + item.amount, 0)),
+    status: mode === "Reserve" ? "Reserved" : "Pending",
+    createdAt,
+    reservedUntil,
+  };
+  for (const item of orderItems) {
+    const saleId = `outlet-souvenir-${orderId}-${item.productId}`;
+    addRoomCharge(state, reservation.id, {
+      description: item.name,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      source: "Souvenir shop",
+      saleId,
+    });
+    const product = outlet.products.find(productItem => productItem.id === item.productId);
+    product.stock -= item.quantity;
+    product.version = (product.version || 0) + 1;
+  }
+  outlet.orders.push(order);
+  return order;
+}
+
+export function expireSouvenirOrders(state, now = new Date()) {
+  const outlet = outletState(state, "souvenir");
+  outlet.orders ||= [];
+  for (const order of outlet.orders) {
+    if (order.status === "Reserved" && order.reservedUntil && new Date(order.reservedUntil) <= now) {
+      updateSouvenirOrderStatus(state, order.id, "Expired");
+    }
+  }
+  return outlet.orders;
+}
+
+export function updateSouvenirOrderStatus(state, orderId, status) {
+  const outlet = outletState(state, "souvenir");
+  const order = outlet.orders?.find(item => item.id === orderId);
+  if (!order) throw Error("Purchase no longer exists.");
+  if (!["Reserved", "Packed", "Collected", "Cancelled", "Expired"].includes(status))
+    throw Error("Choose a valid purchase status.");
+  if ((status === "Cancelled" || status === "Expired") && !["Cancelled", "Expired"].includes(order.status)) {
+    for (const item of order.items) {
+      const product = outlet.products.find(productItem => productItem.id === item.productId);
+      if (product) {
+        product.stock += item.quantity;
+        product.version = (product.version || 0) + 1;
+      }
+    }
+  }
+  order.status = status;
+  order.statusUpdatedAt = new Date().toISOString();
+  return order;
 }
 
 export function makeFolioSplit(reservation, people) {

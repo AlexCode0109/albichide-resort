@@ -42,17 +42,27 @@ export function experiencesMarkup({ location = "", directions = "" } = {}) {
   </section>`;
 }
 
-export function publicOutletMarkup(id, products) {
+export function publicOutletMarkup(id, products, options = {}) {
   const outlet = OUTLETS[id];
   const intro = id === "souvenir" ? "Browse keepsakes before your visit. Purchase at the shop during your stay."
     : "Browse what’s available. Order in person during your stay.";
+  const ownOrders = id === "souvenir" ? (options.orders || []) : [];
   return `<div class="public-outlet-hero"><img src="assets/${outlet.photo}" alt="" width="1200" height="800"><p>${intro}</p></div>
     ${products.length ? `<div class="public-product-grid">${products.map(product => {
-      const photos = souvenirPhotos(product);
+      const photos = product.images?.length ? souvenirPhotos(product) : souvenirPhotos(product);
+      const status = product.status || (product.available ? "Available" : "Unavailable");
       return `<article class="public-product">
-        ${photos.length ? `<img src="${escapeHtml(photos[0])}" alt="${escapeHtml(product.name)}" loading="lazy" width="500" height="400">` : ""}
+        ${photos.length ? `<div class="public-product-gallery" data-souvenir-gallery="0">
+          ${photos.map((photo, index) => `<img class="${index ? "gallery-slide" : "gallery-slide active"}" src="${escapeHtml(photo)}" alt="${escapeHtml(product.name)}" loading="lazy" width="500" height="400">`).join("")}
+          ${photos.length > 1 ? `<div class="gallery-controls"><button type="button" data-souvenir-slide="-1" data-id="${escapeHtml(product.id)}" aria-label="Previous photo">‹</button><span>More photos · ${photos.length}</span><button type="button" data-souvenir-slide="1" data-id="${escapeHtml(product.id)}" aria-label="Next photo">›</button></div>` : ""}
+        </div>` : ""}
         <div><h3>${escapeHtml(product.name)}</h3><p>${escapeHtml(product.description)}</p>
-        <strong>${money(product.price)}</strong> <span class="muted">${product.available ? "Available" : "Out of stock"}</span>
-        ${photos.length > 1 ? `<details><summary>More photos</summary><div class="product-photo-strip">${photos.slice(1).map((photo, index) => `<img src="${escapeHtml(photo)}" alt="${escapeHtml(product.name)} view ${index + 2}" loading="lazy" width="180" height="140">`).join("")}</div></details>` : ""}</div></article>`;
-    }).join("")}</div>` : '<p class="notice">Ask reception for what’s available today.</p>'}`;
+        <strong>${money(product.price)}</strong> <span class="product-status ${product.available ? "available" : "unavailable"}">${escapeHtml(status)}${typeof product.stock === "number" ? ` · ${product.stock} in stock` : ""}</span>
+        ${id === "souvenir" && product.available ? `<div class="public-product-actions">
+          ${options.user ? `<button type="button" class="btn secondary" data-action="souvenir-add-cart" data-id="${escapeHtml(product.id)}">Add to cart</button>
+          <button type="button" class="btn primary" data-action="souvenir-reserve" data-id="${escapeHtml(product.id)}">Reserve · full room charge</button>` : `<a class="btn primary" href="#signin">Sign in to order</a>`}
+        </div>` : ""}</div></article>`;
+    }).join("")}</div>` : '<p class="notice">Ask reception for what’s available today.</p>'}
+    ${ownOrders.length ? `<section class="souvenir-purchases"><h3>Your souvenir purchases</h3>${ownOrders.slice().reverse().map(order =>
+      `<div class="souvenir-purchase"><div><strong>${escapeHtml(order.status)}</strong><span>${escapeHtml(order.mode)} · ${money(order.amount)}</span></div><p>${order.items.map(item => `${escapeHtml(item.name)} × ${item.quantity}`).join(", ")}</p>${order.reservedUntil ? `<small>Reservation held until ${escapeHtml(new Date(order.reservedUntil).toLocaleString())}</small>` : ""}</div>`).join("")}</section>` : ""}`;
 }

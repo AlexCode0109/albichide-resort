@@ -51,13 +51,16 @@ export function openOperations({ db, dataDir, load, transaction, body, json, own
         .map(({ images, ...item }) => ({ ...item, active: true, version: 0 })));
       souvenir.initialized = true;
     }
+    work.expireSouvenirOrders(state);
     return state;
   }
 
   function visibleProducts(state, id) {
     return work.outletState(seedOutlets(state), id).products.filter(item => item.active)
-      .map(({ id: productId, name, price, stock, description, category }) =>
-        ({ id: productId, name, price, available: stock > 0, description, category }));
+      .map(({ id: productId, name, price, stock, description, category, status, images }) =>
+        ({ id: productId, name, price, available: stock > 0 && status !== "Unavailable" &&
+          status !== "Reserved" && status !== "Packed", description, category,
+          status: status || (stock > 0 ? "Available" : "Unavailable"), images: images || [] }));
   }
 
   function savePreArrival(reservation, input, user) {
@@ -95,6 +98,29 @@ export function openOperations({ db, dataDir, load, transaction, body, json, own
       audit(user, "Downloaded backup", path.basename(file));
       res.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Disposition": `attachment; filename="${path.basename(file)}"`, "Cache-Control": "no-store" });
       createReadStream(file).on("error", () => res.destroy()).pipe(res);
+      return true;
+    }
+
+    if (route === "/api/outlets/souvenir/orders" && method === "POST") {
+      requireAccess(user.role === "Guest");
+      const input = await body(req);
+      const result = transaction(user, "Created souvenir purchase", state => {
+        seedOutlets(state);
+        return work.createSouvenirOrder(state, user, input);
+      });
+      json(res, 200, result);
+      return true;
+    }
+
+    const souvenirStatusRoute = /^\/api\/outlets\/souvenir\/orders\/([a-f0-9-]{1,80})\/status$/.exec(route);
+    if (souvenirStatusRoute && method === "POST") {
+      requireAccess(work.canRunOutlet(user, "souvenir"));
+      const input = await body(req);
+      const result = transaction(user, "Updated souvenir purchase status", state => {
+        seedOutlets(state);
+        return work.updateSouvenirOrderStatus(state, souvenirStatusRoute[1], input.status);
+      });
+      json(res, 200, result);
       return true;
     }
 
