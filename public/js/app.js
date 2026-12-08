@@ -53,6 +53,8 @@ let state,
   reportTo = today(),
   users = [];
 let catalogue = { rooms: [], contact: "", cancellationPolicy: "" };
+let souvenirCart = [];
+let souvenirProducts = [];
 let staySearch = defaultStaySearch(),
   availableRoomIds = null,
   searchChecked = false,
@@ -227,6 +229,25 @@ function openModal(title, content, wide = false) {
   modal.className = wide ? "wide" : "";
   prepareForms(modal);
   if (!modal.open) modal.showModal();
+}
+function openSouvenirCart(mode = "Purchase") {
+  const stays = (state?.reservations || []).filter(stay => stay.status === "Checked in");
+  if (!souvenirCart.length) {
+    openModal("Souvenir cart", '<p class="notice">Your cart is empty.</p>', true);
+    return;
+  }
+  const total = round(souvenirCart.reduce((sum, item) => sum + item.price * item.quantity, 0));
+  openModal("Souvenir cart", `<form id="souvenir-order-form" data-request="${crypto.randomUUID()}">
+    ${errorMarkup}<div class="souvenir-cart-lines">${souvenirCart.map(item =>
+      `<div class="souvenir-cart-line"><div><strong>${e(item.name)}</strong><span>${money(item.price)} × ${item.quantity}</span></div><strong>${money(item.price * item.quantity)}</strong><button type="button" class="icon-btn" data-action="souvenir-cart-remove" data-id="${e(item.productId)}" aria-label="Remove ${e(item.name)}">×</button></div>`
+    ).join("")}</div>
+    <label>Order type<select name="mode"><option ${mode === "Purchase" ? "selected" : ""}>Purchase</option><option ${mode === "Reserve" ? "selected" : ""}>Reserve</option></select></label>
+    ${stays.length ? `<label>Checked-in stay<select name="reservationId">${stays.map(stay =>
+      `<option value="${e(stay.id)}">${e(stay.roomId)} · ${e(stay.id)}</option>`).join("")}</select></label>` :
+      '<p class="notice warning">Souvenirs can be added to a room bill only for a checked-in stay. Check in at reception first.</p>'}
+    <div class="souvenir-cart-summary"><span>${mode === "Reserve" ? "Full amount charged to room fee for 24-hour hold" : "Amount charged to room fee"}</span><strong>${money(total)}</strong></div>
+    <div class="modal-footer"><button type="button" class="btn secondary" data-action="close-modal">Continue shopping</button><button type="submit" class="btn primary" ${stays.length ? "" : "disabled"}>${mode === "Reserve" ? "Pay & reserve" : "Add to room bill"}</button></div>
+  </form>`, true);
 }
 function formError(err) {
   const box = modal.open
@@ -1065,7 +1086,43 @@ document.addEventListener("click", async (event) => {
   try {
     if (action === "browse-outlet" && Object.hasOwn(OUTLETS, id)) {
       const { products } = await api(`/catalogue/${id}`);
-      openModal(OUTLETS[id].name, publicOutletMarkup(id, products), true);
+      if (id === "souvenir") {
+        souvenirProducts = products;
+      }
+      openModal(OUTLETS[id].name, publicOutletMarkup(id, products, {
+        user,
+        orders: state?.souvenirOrders || [],
+      }), true);
+    }
+    if (action === "souvenir-slide") {
+      const gallery = b.closest("[data-souvenir-gallery]");
+      if (!gallery) return;
+      const slides = [...gallery.querySelectorAll(".gallery-slide")];
+      if (!slides.length) return;
+      let index = Number(gallery.dataset.souvenirGallery || 0);
+      index = (index + Number(b.dataset.souvenirSlide) + slides.length) % slides.length;
+      gallery.dataset.souvenirGallery = String(index);
+      slides.forEach((slide, slideIndex) => slide.classList.toggle("active", slideIndex === index));
+    }
+    if (action === "souvenir-add-cart") {
+      if (!user) { location.hash = "signin"; return; }
+      const product = souvenirProducts.find(item => item.id === id);
+      if (!product?.available) throw Error("This souvenir is not available.");
+      const existing = souvenirCart.find(item => item.productId === id);
+      if (existing) existing.quantity = Math.min(existing.quantity + 1, product.stock);
+      else souvenirCart.push({ productId: id, name: product.name, price: product.price, quantity: 1 });
+      openSouvenirCart();
+    }
+    if (action === "souvenir-reserve") {
+      if (!user) { location.hash = "signin"; return; }
+      const product = souvenirProducts.find(item => item.id === id);
+      if (!product?.available) throw Error("This souvenir is not available.");
+      souvenirCart = [{ productId: id, name: product.name, price: product.price, quantity: 1 }];
+      openSouvenirCart("Reserve");
+    }
+    if (action === "souvenir-cart-remove") {
+      souvenirCart = souvenirCart.filter(item => item.productId !== id);
+      openSouvenirCart();
     }
     if (action === "room-gallery") {
       const style = ROOM_STYLES.find(item => item.image === id);
@@ -1334,6 +1391,16 @@ document.addEventListener("click", async (event) => {
     toast(err.message, true);
   }
 });
+document.addEventListener("change", async (event) => {
+  const select = event.target.closest(".souvenir-order-status");
+  if (!select) return;
+  try {
+    await change(`/outlets/souvenir/orders/${select.dataset.orderId}/status`, { status: select.value }, "Souvenir purchase status updated.");
+  } catch (error) {
+    toast(error.message, true);
+  }
+});
+
 document.addEventListener("submit", async (event) => {
   const form = event.target;
   if (!(form instanceof HTMLFormElement)) return;
@@ -1361,6 +1428,14 @@ document.addEventListener("submit", async (event) => {
     if (form.id === "outlet-reverse-form") await change(`/outlets/${page}/sales/${form.dataset.id}/reverse`, {
       ...input, cashReturned: form.elements.cashReturned?.checked === true,
     }, "Sale reversed and stock restored.");
+    if (form.id === "souvenir-order-form") {
+      await change("/outlets/souvenir/orders", {
+        ...input,
+        requestId: form.dataset.request,
+        items: souvenirCart.map(item => ({ productId: item.productId, quantity: item.quantity })),
+      }, input.mode === "Reserve" ? "Souvenir reserved for 24 hours." : "Souvenir purchase added to your room bill.");
+      souvenirCart = [];
+    }
     if (form.id === "amend-form") {
       const endpoint = `/reservations/${form.dataset.id}`;
       if (event.submitter?.value === "save") await change(`${endpoint}/amend`, { ...input, preview: JSON.parse(form.dataset.preview || "null") }, "Stay updated.");

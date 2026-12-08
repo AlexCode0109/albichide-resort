@@ -13,15 +13,26 @@ export function outletWorkspace(id, state) {
   const data = state.outlets?.[id] || { products: [], sales: [] };
   return `<section class="card">
     <div class="card-heading"><div><h3>${OUTLETS[id].name} catalogue</h3><p>Shared product prices and stock</p></div>${action("Add product", "outlet-product")}</div>
-    ${data.products.length ? `<div class="table-scroll"><table><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead>
+    ${data.products.length ? `<div class="table-scroll souvenir-table-scroll"><table class="souvenir-admin-table"><thead><tr><th>Product & photos</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
     <tbody>${data.products.map(item => {
-      const cover = souvenirPhotos(item)[0];
-      return `<tr><td><div class="souvenir-item-cell">${cover ? `<img class="souvenir-item-image" src="${e(cover)}" alt="" width="56" height="56">` : ""}
+      const photos = souvenirPhotos(item);
+      const status = item.status || (item.active && item.stock ? "Available" : "Unavailable");
+      return `<tr><td><div class="souvenir-item-cell">${photos.length ? `<div class="staff-souvenir-gallery" data-souvenir-gallery="0">${photos.map((photo, index) =>
+        `<img class="souvenir-item-image gallery-slide ${index ? "" : "active"}" src="${e(photo)}" alt="${e(item.name)}" width="220" height="180">`).join("")}${photos.length > 1 ? `<div class="gallery-controls"><button type="button" data-souvenir-slide="-1" data-id="${e(item.id)}" aria-label="Previous photo">‹</button><span>More photos · ${photos.length}</span><button type="button" data-souvenir-slide="1" data-id="${e(item.id)}" aria-label="Next photo">›</button></div>` : ""}</div>` : ""}
         <span><strong>${e(item.name)}</strong><small>${item.active ? e(item.category || item.description) : "Hidden from guests"}</small></span></div></td>
-        <td>${money(item.price)}</td><td>${item.stock}</td><td><div class="outlet-actions">${action("Edit", "outlet-product", item.id)}
+        <td>${money(item.price)}</td><td><strong>${item.stock}</strong></td><td><span class="product-status ${status === "Available" ? "available" : "unavailable"}">${e(status)}</span></td><td><div class="outlet-actions">${action("Edit", "outlet-product", item.id)}
         ${item.active && item.stock ? action("Record sale", "outlet-sale", item.id) : ""}</div></td></tr>`;
     }).join("")}</tbody></table></div>` : '<p class="operation-empty">Add an item to start taking sales at this outlet.</p>'}
   </section>
+  ${id === "souvenir" && data.orders?.length ? `<section class="card">
+    <div class="card-heading"><div><h3>Souvenir purchases</h3><p>Reservations and room-charge orders</p></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Guest / stay</th><th>Items</th><th>Amount</th><th>Status</th><th>Update</th></tr></thead><tbody>
+    ${data.orders.slice().reverse().map(order => `<tr><td>${e(order.reservationId)}<small>${e(order.mode)} · ${e(order.createdAt.slice(0, 10))}</small></td>
+      <td>${order.items.map(item => `${e(item.name)} × ${item.quantity}`).join("<br>")}</td><td>${money(order.amount)}</td>
+      <td><span class="product-status ${order.status === "Reserved" ? "available" : "unavailable"}">${e(order.status)}</span></td>
+      <td><select class="souvenir-order-status" data-order-id="${e(order.id)}"><option ${order.status === "Reserved" ? "selected" : ""}>Reserved</option><option ${order.status === "Packed" ? "selected" : ""}>Packed</option><option ${order.status === "Collected" ? "selected" : ""}>Collected</option><option ${order.status === "Cancelled" ? "selected" : ""}>Cancelled</option><option ${order.status === "Expired" ? "selected" : ""}>Expired</option></select></td></tr>`).join("")}
+    </tbody></table></div>
+  </section>` : ""}
   <section class="card">
     <div class="card-heading"><div><h3>Recent sales</h3><p>Cash payments and charges to checked-in rooms</p></div></div>
     ${data.sales.length ? `<div class="table-scroll"><table><thead><tr><th>Product</th><th>Date</th><th>Amount</th><th>Payment</th><th>Status</th><th>Action</th></tr></thead>
@@ -33,8 +44,12 @@ export function productForm(product) {
   return `<form id="outlet-product-form" data-id="${e(product?.id)}" data-version="${product?.version || 0}" class="workflow-form">
     ${formError}<label>Product name<input name="name" value="${e(product?.name)}" required maxlength="80"></label>
     <label>Description<textarea name="description" maxlength="220" rows="2">${e(product?.description)}</textarea></label>
+    <div class="workflow-fields"><label>Category<input name="category" maxlength="80" value="${e(product?.category || "")}"></label>
+      <label>Status<select name="status">${["Available", "Reserved", "Packed", "Unavailable"].map(status =>
+        `<option ${ (product?.status || "Available") === status ? "selected" : ""}>${status}</option>`).join("")}</select></label></div>
     <div class="workflow-fields"><label>Unit price (PHP)<input type="number" min=".01" max="1000000" step=".01" name="price" value="${product?.price ?? ""}" required></label>
-      <label>Stock count<input type="number" min="0" max="100000" step="1" name="stock" value="${product?.stock ?? 0}" required></label></div>
+      <label>Stock count / restock quantity<input type="number" min="0" max="100000" step="1" name="stock" value="${product?.stock ?? 0}" required></label></div>
+    <label>Photo paths or URLs<small>For multiple photos, enter one asset path or URL per line or separate with commas.</small><textarea name="imageUrls" maxlength="2000" rows="3">${e((product?.images || souvenirPhotos(product || {})).join("\n"))}</textarea></label>
     <label class="checkbox-line"><input type="checkbox" name="active" ${product?.active !== false ? "checked" : ""}> Show in the guest catalogue</label>
     <button type="submit" class="btn primary">Save product</button></form>`;
 }

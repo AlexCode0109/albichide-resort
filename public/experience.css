@@ -22,6 +22,99 @@
 .public-outlet-hero p { margin: 12px 0; }
 .public-product details { margin-top: 6px; }
 .public-product summary { cursor: pointer; }
+.public-product-gallery,
+.staff-souvenir-gallery {
+  position: relative;
+  overflow: hidden;
+  background: #eee;
+}
+.public-product-gallery .gallery-slide,
+.staff-souvenir-gallery .gallery-slide {
+  display: none;
+  width: 100%;
+}
+.public-product-gallery .gallery-slide.active,
+.staff-souvenir-gallery .gallery-slide.active {
+  display: block;
+}
+.gallery-controls {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #fff;
+  font-size: .75rem;
+  text-shadow: 0 1px 3px #000;
+}
+.gallery-controls button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(255,255,255,.7);
+  border-radius: 50%;
+  background: rgba(20,30,25,.75);
+  color: #fff;
+  cursor: pointer;
+  font-size: 1.25rem;
+}
+.product-status {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: .78rem;
+  border: 1px solid var(--border);
+}
+.product-status.available {
+  color: #2d6a4f;
+  background: rgba(45,106,79,.08);
+}
+.product-status.unavailable {
+  color: #8a4b38;
+  background: rgba(138,75,56,.08);
+}
+.public-product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.souvenir-purchases,
+.souvenir-cart-lines {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.souvenir-purchase,
+.souvenir-cart-line,
+.souvenir-cart-summary {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  background: var(--surface);
+}
+.souvenir-purchase > div,
+.souvenir-cart-line,
+.souvenir-cart-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.souvenir-purchase span,
+.souvenir-cart-line span {
+  display: block;
+  color: var(--muted);
+  font-size: .85rem;
+}
+.souvenir-cart-summary {
+  margin-top: 14px;
+  font-size: 1rem;
+}
 .product-photo-strip { display: flex; gap: 5px; overflow: auto; }
 .product-photo-strip img { width: 90px; flex: 0 0 90px; }
 @media (max-width:680px) {

@@ -861,6 +861,32 @@ td small {
   border-radius: 8px;
   background: #f4f2ee;
 }
+.souvenir-table-scroll {
+  max-height: 560px;
+  overflow: auto;
+}
+.souvenir-admin-table th,
+.souvenir-admin-table td {
+  vertical-align: middle;
+  padding: 16px 12px;
+}
+.staff-souvenir-gallery {
+  flex: 0 0 220px;
+  width: 220px;
+  height: 180px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.staff-souvenir-gallery .souvenir-item-image {
+  width: 220px;
+  height: 180px;
+  flex-basis: 220px;
+  border: 0;
+  border-radius: 10px;
+}
+.souvenir-admin-table .souvenir-item-cell {
+  min-width: 500px;
+}
 .guest-cell .avatar {
   width: 33px;
   height: 33px;

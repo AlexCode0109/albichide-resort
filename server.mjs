@@ -213,13 +213,15 @@ function visibleState(user) {
   if (user.role === "Guest") {
     const preference = state.preferences?.[user.id] || {};
     const outlets = Object.fromEntries(Object.keys(work.OUTLETS).map(id => [id, operations.visibleProducts(state, id)]));
+    const souvenirOrders = (state.outlets?.souvenir?.orders || []).filter(order => order.userId === user.id)
+      .map(order => ({ ...order }));
     state.reservations = state.reservations.filter((r) => r.userId === user.id);
     const ids = new Set(state.reservations.map((r) => r.id));
     state.paymentRequests = (state.paymentRequests || []).filter((p) =>
       ids.has(p.reservationId),
     );
     const { rooms, settings, reservations, paymentRequests } = state;
-    return { rooms, settings, reservations, paymentRequests, preference, catalogues: outlets };
+    return { rooms, settings, reservations, paymentRequests, preference, catalogues: outlets, souvenirOrders };
   }
   if (!work.isFrontDesk(user)) {
     const accepted = Object.keys(work.OUTLETS).filter(id => work.canRunOutlet(user, id));
