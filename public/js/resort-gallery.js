@@ -1,9 +1,9 @@
 const photos = [
   { file: "resort", label: "Resort grounds", alt: "An illustrated view of the resort pool framed by tropical gardens", height: 1350 },
-  { file: "reception", label: "Lobby check-in", alt: "A receptionist hands a room key card to an arriving couple", height: 1600 },
-  { file: "pool", label: "Garden pool", alt: "An illustrated view of a woman in a cobalt swimsuit with other guests in the garden pool", height: 1600 },
+  { file: "reception", label: "Lobby check-in", alt: "A receptionist hands over a key card as the desk team welcomes arriving guests", height: 1600 },
+  { file: "pool", label: "Garden pool", alt: "An illustrated view of a woman holding a coconut with other guests in the garden pool", height: 1350 },
 ];
-const slideInterval = 8000;
+const slideInterval = 6000;
 const number = value => String(value).padStart(2, "0");
 const arrow = `<svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>`;
 
@@ -23,34 +23,50 @@ export function renderResortGallery() {
     </div>
     <div class="scene-controls">
       <span class="sr-only" data-gallery-caption aria-live="off" aria-atomic="true">${photos[0].label}</span>
-      <span class="scene-index" aria-hidden="true"><span>01</span><i></i>${number(photos.length)}</span>
+      <span class="scene-index" aria-hidden="true"><span>01</span><i><span class="scene-progress"></span></i>${number(photos.length)}</span>
       <button type="button" data-step="-1" aria-controls="resort-gallery-photos" aria-label="Previous resort photo">${arrow}</button>
       <button type="button" data-step="1" aria-controls="resort-gallery-photos" aria-label="Next resort photo">${arrow}</button>
     </div>
   </div>`;
 }
 
-export function mountResortGallery(root, { photo = 0, rotationStopped = false } = {}) {
+export function mountResortGallery(root, { photo = 0 } = {}) {
   const events = new AbortController();
   const options = { signal: events.signal };
   const images = [...root.querySelectorAll("[data-gallery-photo]")];
   const scene = root.closest(".arrival-scene");
   const controls = root.querySelector(".scene-controls");
   const caption = root.querySelector("[data-gallery-caption]");
+  const counter = root.querySelector(".scene-index > span");
+  const progress = root.querySelector(".scene-progress");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let current = 0;
   let timer;
+  let countdown;
   let inView = false;
-  let overControls = false;
-  let focused = scene.contains(document.activeElement);
+  const hasKeyboardFocus = target => target instanceof Element && controls.contains(target) && target.matches(":focus-visible");
+  let keyboardFocus = hasKeyboardFocus(document.activeElement);
 
-  root.toggleAttribute("data-rotation-stopped", rotationStopped);
+  function stopTimer() {
+    clearTimeout(timer);
+    countdown?.cancel();
+  }
+
+  function canRotate() {
+    return root.isConnected && inView && !keyboardFocus && !motion.matches && !document.hidden;
+  }
 
   function schedule() {
-    clearTimeout(timer);
-    if (!root.isConnected || rotationStopped || !inView || overControls || focused || motion.matches || document.hidden) return;
+    stopTimer();
+    if (!canRotate()) return;
+    countdown = progress.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
+      duration: slideInterval, fill: "forwards",
+    });
     timer = setTimeout(() => {
-      advance(1);
+      if (canRotate()) {
+        caption.setAttribute("aria-live", "off");
+        advance(1);
+      }
       schedule();
     }, slideInterval);
   }
@@ -60,16 +76,13 @@ export function mountResortGallery(root, { photo = 0, rotationStopped = false } 
     current = (current + step + photos.length) % photos.length;
     images[current].setAttribute("aria-hidden", "false");
     root.dataset.currentPhoto = String(current);
-    root.querySelector(".scene-index span").textContent = number(current + 1);
-    root.style.setProperty("--progress", String((current + 1) / photos.length));
+    counter.textContent = number(current + 1);
     caption.textContent = `${current + 1} of ${photos.length}, ${photos[current].label}`;
   }
   function select(step) {
-    rotationStopped = true;
-    root.setAttribute("data-rotation-stopped", "");
-    clearTimeout(timer);
     caption.setAttribute("aria-live", "polite");
     advance(step);
+    schedule();
   }
   advance(Number.isInteger(photo) && photo >= 0 && photo < photos.length ? photo : 0);
   const visibility = new IntersectionObserver(([entry]) => {
@@ -79,31 +92,24 @@ export function mountResortGallery(root, { photo = 0, rotationStopped = false } 
   visibility.observe(scene);
   motion.addEventListener("change", schedule, options);
   document.addEventListener("visibilitychange", schedule, options);
-  controls.addEventListener("pointerenter", event => {
-    if (event.pointerType !== "mouse") return;
-    overControls = true;
+  controls.addEventListener("focusin", event => {
+    keyboardFocus = hasKeyboardFocus(event.target);
     schedule();
   }, options);
-  controls.addEventListener("pointerleave", event => {
-    if (event.pointerType !== "mouse") return;
-    overControls = false;
-    schedule();
-  }, options);
-  scene.addEventListener("focusin", () => {
-    focused = true;
-    schedule();
-  }, options);
-  scene.addEventListener("focusout", event => {
-    focused = scene.contains(event.relatedTarget);
+  controls.addEventListener("focusout", event => {
+    keyboardFocus = hasKeyboardFocus(event.relatedTarget);
     schedule();
   }, options);
   root.addEventListener("click", event => {
     const button = event.target.closest("[data-step]");
-    if (button) select(Number(button.dataset.step));
+    if (!button) return;
+    keyboardFocus = event.detail === 0 && hasKeyboardFocus(button);
+    select(Number(button.dataset.step));
   }, options);
   root.addEventListener("keydown", event => {
     if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
       event.preventDefault();
+      keyboardFocus = true;
       select(event.key === "ArrowRight" ? 1 : -1);
     }
   }, options);
@@ -127,7 +133,7 @@ export function mountResortGallery(root, { photo = 0, rotationStopped = false } 
   }, {threshold: .08});
   root.closest(".is-entering")?.querySelectorAll(".stay-photo, .experience-card").forEach(element => develop.observe(element));
   return () => {
-    clearTimeout(timer);
+    stopTimer();
     events.abort();
     visibility.disconnect();
     develop.disconnect();

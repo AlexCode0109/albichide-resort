@@ -1,10 +1,11 @@
 import { ROOM_CATEGORIES } from "./editorial.js";
 import { roomPhotoFile } from "./resort-extras.js";
 import { OUTLETS } from "./workflows.js";
+import { photoSources } from "./photos.js";
 
 export const MAP_PLACES = [
-  { id: "reception", name: "Reception", sub: "Lobby", x: 304, y: 487, w: 181, d: 91, h: 43, photo: "map-reception.jpg", alt: "A receptionist greeting a guest at an open-air lobby desk", detail: "Check in, check out, or ask the team for help with your stay." },
-  { id: "pool", name: "Pool", sub: "Garden courtyard", x: 286, y: 185, w: 207, d: 199, h: 0, photo: "pool.jpg", alt: "Two guests chatting by a turquoise pool in the garden", detail: "Find the outdoor pool and shaded loungers in the garden courtyard." },
+  { id: "reception", name: "Reception", sub: "Lobby", x: 304, y: 487, w: 181, d: 91, h: 43, photo: "map-reception.jpg", alt: "Two receptionists greet a guest at an open-air lobby desk", detail: "Check in, check out, or ask the team for help with your stay." },
+  { id: "pool", name: "Pool", sub: "Garden courtyard", x: 286, y: 185, w: 207, d: 199, h: 0, photo: "pool.jpg", alt: "A pool attendant brings towels to the loungers by the garden pool", detail: "Find the outdoor pool and shaded loungers in the garden courtyard." },
   { id: "restaurant", name: "Restaurant", sub: "Dining", x: 547, y: 83, w: 150, d: 109, h: 43, outlet: "restaurant", alt: "Guests dining at timber tables in a warmly lit resort restaurant", detail: "Browse the menu and ask the restaurant team about dining hours." },
   { id: "bar", name: "Bar", sub: "Refreshments", x: 555, y: 234, w: 122, d: 75, h: 25, photo: OUTLETS.bar.photo, alt: "Two guests chatting on woven stools at the poolside bar", detail: "The bar is beside the pool. Ask the team about opening hours and room charges." },
   { id: "shop", name: "Souvenir Shop", sub: "Resort shop", x: 544, y: 387, w: 131, d: 86, h: 32, outlet: "souvenir", alt: "A shop attendant helping a guest among bamboo shelves of woven goods", detail: "Browse keepsakes and locally inspired gifts near the reception path." },
@@ -132,7 +133,7 @@ export function renderMapPreview(place, { category = ROOM_CATEGORIES[0], animate
     ? `${place.name} room illustration with ${category === ROOM_CATEGORIES[0] ? "wall-mounted air conditioning" : "a ceiling fan"} and a bathroom doorway`
     : place.alt;
   return `<div class="map-place-preview${animate ? " preview-entering" : ""}">
-    <img src="assets/${photo}" alt="${alt}" decoding="async">
+    <img src="assets/${photo}"${photoSources("assets/" + photo, "(max-width: 760px) 92vw, 460px")} alt="${alt}" width="1536" height="1024" decoding="async">
     <div class="map-place-copy">
       <p class="map-place-category">${place.room ? `Rooms ${place.sub}` : place.sub}</p>
       <h3>${place.name}</h3><p class="map-place-description">${place.detail}</p>

@@ -4,12 +4,13 @@ import { createResortNavigation, resortSectionForHash } from "./navigation.js";
 import { matchBookingRoom, familyMattressRequired } from "./booking.js";
 import { diningPreview, bindDiningFilters } from "./dining-preview.js";
 import { publicOutletMarkup, roomPhotoFile } from "./resort-extras.js";
+import { photoSources } from "./photos.js";
 import { buildReport, reportAnalytics, reportRange } from "./reports.js";
 import { OUTLETS, DEPARTMENTS, isFrontDesk, isHousekeeping, canRunOutlet, expiryOf, splitShares } from "./workflows.js";
 import { outletWorkspace, productForm, saleForm, reverseForm, amendForm, groupForm, calendarMarkup,
   splitForm, splitSummary, maintenanceMarkup, maintenanceForm, preArrivalForm, formError as errorMarkup } from "./desk-tools.js";
-import { mountResortGallery } from "./resort-gallery.js?v=1.8.0";
-import { RELEASE } from "./release.js?v=1.8.0";
+import { mountResortGallery } from "./resort-gallery.js?v=1.8.5";
+import { RELEASE } from "./release.js?v=1.8.5";
 import {
   renderResort,
   guestHeader,
@@ -105,6 +106,10 @@ const roomLayout = {
   Family: "2 double beds; add a mattress for a 5th guest",
   Company: "Shared group room with individual beds · 6–12 guests",
 };
+function roomPhotoAttributes(room, sizes) {
+  const src = "assets/" + roomPhotoFile(roomImages[room.type], room.category);
+  return `src="${src}"${photoSources(src, sizes)} decoding="async"`;
+}
 function themeButton() {
   const dark = document.documentElement.dataset.theme === "dark";
   return `<button type="button" class="theme-toggle icon-btn" data-theme-toggle aria-label="Switch to ${dark ? "light" : "dark"} mode" aria-pressed="${dark}"><svg class="icon theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></svg><svg class="icon theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg><span class="theme-label">${dark ? "Light mode" : "Dark mode"}</span></button>`;
@@ -266,11 +271,12 @@ function formError(err) {
 }
 const registrationFields = `<label>Full name<input name="name" required maxlength="80" autocomplete="name"></label>
   <label>Mobile number<input name="phone" type="tel" required maxlength="40" autocomplete="tel"></label>`;
+const showPassword = '<label class="checkbox-label password-visibility"><input type="checkbox" data-show-password> Show password</label>';
 
 function authShell({ title, description, content, setup = false }) {
   return `<main class="auth-layout">
     <div class="auth-image">
-      <img src="assets/guest-slides/reception-1280.jpg" alt="" width="1280" height="853" fetchpriority="high" decoding="async">
+      <img src="assets/guest-slides/reception-1280.jpg" srcset="assets/guest-slides/reception-1280.jpg 1280w, assets/guest-slides/reception-wide.jpg 2400w" sizes="max(100svh, 58vw)" alt="Reception staff welcoming arriving guests" width="1280" height="853" fetchpriority="high" decoding="async">
       <div class="brand brand-light">${crest}<span>Albichide<small>RESORT & RETREAT</small></span></div>
     </div>
     <section class="auth-panel" aria-labelledby="auth-title">
@@ -295,6 +301,7 @@ function renderSetup() {
       ${registrationFields}
       <label>Email address<input name="email" type="email" required maxlength="150" autocomplete="username"></label>
       <label>Password <small>At least 10 characters</small><input name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
+      ${showPassword}
       ${ownerSetupCodeRequired ? '<label>Owner setup code<input name="ownerSetupCode" type="password" maxlength="200" required autocomplete="off"></label>' : ""}
       <button class="btn primary full" type="submit">Create administrator account</button>
     </form>`,
@@ -311,7 +318,7 @@ function renderAuth(email = "") {
   const registering = authTab === "register";
   const picked = catalogue.rooms.find(room => room.id === pendingBooking?.roomId);
   const summary = picked ? `<div class="chosen-stay">
-    <img alt="" src="assets/${roomPhotoFile(roomImages[picked.type], picked.category)}">
+    <img alt="" ${roomPhotoAttributes(picked, "172px")}>
     <div><strong>${e(picked.name)} · ${pendingBooking.guests} guest${pendingBooking.guests === 1 ? "" : "s"}</strong>
     <span>${displayStayDate(pendingBooking.arrival)} – ${displayStayDate(pendingBooking.departure)}</span></div>
     <a href="#resort-rooms" data-action="edit-choice">Edit</a>
@@ -327,7 +334,9 @@ function renderAuth(email = "") {
         ${registering ? registrationFields : ""}
         <label>Email address<input name="email" type="email" required maxlength="150" autocomplete="username" value="${e(email)}"></label>
         <label>Password ${registering ? "<small>At least 10 characters</small>" : ""}<input name="password" type="password" required minlength="10" maxlength="128" autocomplete="${registering ? "new-password" : "current-password"}"></label>
-        ${mailAvailable && !registering ? '<button type="button" class="auth-link auth-recovery" data-action="recover-password">Forgot password?</button>' : ""}
+        <div class="auth-options">${showPassword}
+          ${registering ? "" : '<button type="button" class="auth-link" data-action="recover-password">Forgot password?</button>'}
+        </div>
         <button class="btn primary full" type="submit">${registering ? "Create account" : "Sign in"}</button>
       </form>
       <div class="auth-switch"><span>${registering ? "Already have an account?" : "New to Albichide?"}</span>
@@ -540,7 +549,6 @@ function renderResortPage() {
   root.classList.toggle("is-entering", enteringResort);
   disposeResortGallery = mountResortGallery(root.querySelector("[data-resort-gallery]"), {
     photo: Number(previousGallery?.dataset.currentPhoto || 0),
-    rotationStopped: previousGallery?.hasAttribute("data-rotation-stopped"),
   });
   enterPortal("resort");
   resortNavigation = createResortNavigation(root, {
@@ -558,7 +566,7 @@ function guestStays() {
       return aClosed ? byArrival(b,a) : byArrival(a,b);
     });
   if (!state.reservations.length) return `<section class="first-stay">
-    <img src="assets/double-wide.jpg" alt="A double room with a timber ceiling">
+    <img src="assets/double-wide.jpg" alt="A double room with a timber ceiling" width="1300" height="867" decoding="async">
     <div><h2>No stays booked yet</h2><p>Choose your dates to compare rooms and nightly rates. You’ll see the full price and deposit before you reserve.</p>
     <a class="btn primary" href="#resort-book">Browse rooms</a></div></section>`;
   return `<div class="stay-history">
@@ -570,7 +578,7 @@ function guestStays() {
         r.status === "Confirmed" ? "Bring your booking reference to reception." :
         r.status === "Checked in" ? "Review your room charges before check-out." : "";
       return `<article class="stay-record">
-        <img src="assets/${roomPhotoFile(roomImages[room.type], room.category)}" alt="" loading="lazy">
+        <img ${roomPhotoAttributes(room, "160px")} alt="" loading="lazy">
         <div class="record-body"><div>${pill(r.status)} <small>${e(r.id)}</small></div>
           <h2>${e(room.name)} · Room ${e(room.id)}</h2>
           <p>${displayStayDate(r.arrival)} – ${displayStayDate(r.departure)} · ${r.guests} guest${r.guests > 1 ? "s" : ""}</p>
@@ -944,7 +952,7 @@ function roomsPage() {
       const occupied = state.reservations.some(
         (b) => b.roomId === r.id && b.status === "Checked in",
       );
-      return `<article class="room-card"><div class="room-image"><img src="assets/${roomPhotoFile(roomImages[r.type], r.category)}" alt="Illustrative ${e(roomLayout[r.type])}" loading="lazy"><span class="photo-label">Room style photo</span><span class="room-number">${e(r.id)}</span>${pill(occupied ? "Checked in" : r.condition)}</div><div class="room-card-body"><p class="eyebrow">${e(r.type === "Company" ? "Group" : r.type)}</p><h3>${e(r.name)}</h3><p class="room-layout">${e(roomLayout[r.type])}</p>${roomFilter === "Housekeeping" ? `<p class="room-next-arrival">${queue.find(entry => entry.room.id === r.id)?.nextArrival ? "Next arrival: " + date(queue.find(entry => entry.room.id === r.id).nextArrival) : "No confirmed arrival waiting"}</p>` : ""}<p class="room-features">${icon("sun")}${e(r.category)} <span>·</span> Up to ${r.capacity}</p><div class="room-bottom"><span><strong>${money(r.rate)}</strong><small> / night</small></span>${button("Manage", "manage-room", r.id, "secondary")}</div></div></article>`;
+      return `<article class="room-card"><div class="room-image"><img ${roomPhotoAttributes(r, "(max-width: 680px) 48vw, 380px")} alt="Illustrative ${e(roomLayout[r.type])}" loading="lazy"><span class="photo-label">Room style photo</span><span class="room-number">${e(r.id)}</span>${pill(occupied ? "Checked in" : r.condition)}</div><div class="room-card-body"><p class="eyebrow">${e(r.type === "Company" ? "Group" : r.type)}</p><h3>${e(r.name)}</h3><p class="room-layout">${e(roomLayout[r.type])}</p>${roomFilter === "Housekeeping" ? `<p class="room-next-arrival">${queue.find(entry => entry.room.id === r.id)?.nextArrival ? "Next arrival: " + date(queue.find(entry => entry.room.id === r.id).nextArrival) : "No confirmed arrival waiting"}</p>` : ""}<p class="room-features">${icon("sun")}${e(r.category)} <span>·</span> Up to ${r.capacity}</p><div class="room-bottom"><span><strong>${money(r.rate)}</strong><small> / night</small></span>${button("Manage", "manage-room", r.id, "secondary")}</div></div></article>`;
     })
     .join("")}</div>`;
 }
@@ -1023,10 +1031,16 @@ function teamPage() {
     .join("")}</div>`;
 }
 
+function bookingCoolingLabel(category) {
+  return category === ROOM_CATEGORIES[1] ? "No A/C" : category;
+}
+function bookingRoomOption(room, selectedId) {
+  return `<option value="${e(room.id)}"${room.id === selectedId ? " selected" : ""}>${e(room.name)} · ${e(room.id)} · ${e(bookingCoolingLabel(room.category))} · ${money(room.rate)}/night · up to ${room.capacity}</option>`;
+}
 function showBooking(roomId = "", draft = {}) {
   openModal(
     staff() ? "New reservation" : "Plan your stay",
-    `<form id="booking-form"><p class="form-error" role="alert" hidden></p><div class="booking-columns"><div><div class="form-grid">${staff() ? '<label>Guest full name<input name="guest" required maxlength="80" placeholder="Guest’s full name"></label><label>Email (optional)<input name="email" type="email" maxlength="150" placeholder="guest@example.com"></label>' : `<div class="full-span notice compact">${icon("team")}<span>Booking for <strong>${e(user.name)}</strong> · ${e(user.email)}</span></div>`}<label>Mobile number<input name="phone" type="tel" required maxlength="40" value="${e(staff() ? "" : user.phone)}" placeholder="09XX XXX XXXX"></label><label>Number of guests<input name="guests" type="number" min="1" max="12" value="1" required></label><label>Check-in date<input name="arrival" type="date" min="${today()}" value="${today()}" required></label><label>Check-out date<input name="departure" type="date" min="${shiftDate(today(), 1)}" value="${shiftDate(today(), 1)}" required></label><label>Room comfort<select name="category"><option value="">All categories</option><option>Air-conditioned</option><option>Non air-conditioned</option></select></label><label>Room type<select name="type"><option value="">All types</option>${["Single", "Double / Couple", "Family", "Company"].map((t) => `<option value="${e(t)}">${e(t === "Company" ? "Group / company" : t)}</option>`).join("")}</select></label><label class="full-span">Available room<select name="roomId" required>${state.rooms.map((r) => `<option value="${r.id}" ${r.id === roomId ? "selected" : ""}>${e(r.name)} · ${r.id} · ${money(r.rate)}/night</option>`).join("")}</select><small id="availability-note" role="status">Checking available rooms…</small><small id="room-match-note" role="status" hidden></small></label></div><details class="booking-extras"><summary>Extra bedding & requests</summary><p class="muted small-text">Optional, except a mattress or bed for a fifth Family guest. Prices are per night.</p><div class="addon-grid">${ADDONS.map((a) => `<label>${a.name}<small>${money(a.rate)} / night</small><select name="${a.id}"><option value="0">None</option><option value="1">1</option><option value="2">2</option></select></label>`).join("")}</div><label>Requests or notes (optional)<textarea name="notes" maxlength="400" rows="2" placeholder="Anything we can prepare for your stay?"></textarea></label></details>${staff() ? `<label class="checkbox-label"><input type="checkbox" name="recordDeposit"> Record the 50% deposit now (already received)</label><div class="form-grid"><label>Payment method<select name="method"><option>Cash</option><option>GCash</option><option>Bank transfer</option><option>Card</option></select></label><label>Reference (required for non-cash)<input name="reference" maxlength="100" placeholder="Verified transaction reference"></label></div>` : ""}</div><aside class="quote-panel" id="booking-summary"></aside></div><div class="modal-footer"><span class="muted small-text">${staff() ? "Unpaid holds expire after 24 hours unless a payment is under review." : "Your reservation stays pending until staff verify the 50% deposit."}</span><button class="btn primary" type="submit">${staff() ? "Save reservation" : "Reserve this stay"}</button></div></form>`,
+    `<form id="booking-form"><p class="form-error" role="alert" hidden></p><div class="booking-columns"><div><div class="form-grid">${staff() ? '<label>Guest full name<input name="guest" required maxlength="80" placeholder="Guest’s full name"></label><label>Email (optional)<input name="email" type="email" maxlength="150" placeholder="guest@example.com"></label>' : `<div class="full-span notice compact">${icon("team")}<span>Booking for <strong>${e(user.name)}</strong> · ${e(user.email)}</span></div>`}<label>Mobile number<input name="phone" type="tel" required maxlength="40" value="${e(staff() ? "" : user.phone)}" placeholder="09XX XXX XXXX"></label><label>Number of guests<input name="guests" type="number" min="1" max="12" value="1" required></label><label>Check-in date<input name="arrival" type="date" min="${today()}" value="${today()}" required></label><label>Check-out date<input name="departure" type="date" min="${shiftDate(today(), 1)}" value="${shiftDate(today(), 1)}" required></label><label>Room comfort<select name="category"><option value="">All categories</option>${ROOM_CATEGORIES.map(category => `<option value="${category}">${bookingCoolingLabel(category)}</option>`).join("")}</select></label><label>Room type<select name="type"><option value="">All types</option>${["Single", "Double / Couple", "Family", "Company"].map((t) => `<option value="${e(t)}">${e(t === "Company" ? "Group / company" : t)}</option>`).join("")}</select></label><label class="full-span">Available room<select name="roomId" required>${state.rooms.map(room => bookingRoomOption(room, roomId)).join("")}</select><small id="availability-note" role="status">Checking available rooms…</small><small id="room-match-note" role="status" hidden></small></label></div><details class="booking-extras"><summary>Extra bedding & requests</summary><p class="muted small-text">Optional, except a mattress or bed for a fifth Family guest. Prices are per night.</p><div class="addon-grid">${ADDONS.map((a) => `<label>${a.name}<small>${money(a.rate)} / night</small><select name="${a.id}"><option value="0">None</option><option value="1">1</option><option value="2">2</option></select></label>`).join("")}</div><label>Requests or notes (optional)<textarea name="notes" maxlength="400" rows="2" placeholder="Anything we can prepare for your stay?"></textarea></label></details>${staff() ? `<label class="checkbox-label"><input type="checkbox" name="recordDeposit"> Record the 50% deposit now (already received)</label><div class="form-grid"><label>Payment method<select name="method"><option>Cash</option><option>GCash</option><option>Bank transfer</option><option>Card</option></select></label><label>Reference (required for non-cash)<input name="reference" maxlength="100" placeholder="Verified transaction reference"></label></div>` : ""}</div><aside class="quote-panel" id="booking-summary"></aside></div><div class="modal-footer"><span class="muted small-text">${staff() ? "Unpaid holds expire after 24 hours unless a payment is under review." : "Your reservation stays pending until staff verify the 50% deposit."}</span><button class="btn primary" type="submit">${staff() ? "Save reservation" : "Reserve this stay"}</button></div></form>`,
     true,
   );
   const form = $("#booking-form");
@@ -1079,9 +1093,7 @@ function showBooking(roomId = "", draft = {}) {
         selectedId: preferredSelection,
       }, { autoMatch });
       if (result.selectedId && autoMatch) form.elements.type.value = result.type;
-      form.elements.roomId.innerHTML = result.rooms.length ? result.rooms.map(r =>
-        `<option value="${r.id}" ${r.id === result.selectedId ? "selected" : ""}>${e(r.name)} · ${r.id} · ${money(r.rate)}/night · up to ${r.capacity}</option>`
-      ).join("") : '<option value="">No matching room</option>';
+      form.elements.roomId.innerHTML = result.rooms.length ? result.rooms.map(room => bookingRoomOption(room, result.selectedId)).join("") : '<option value="">No matching room</option>';
       preferredSelection = result.selectedId;
       const chosen = state.rooms.find(r => r.id === result.selectedId);
       reconcileBedding(chosen);
@@ -1128,7 +1140,7 @@ function showBooking(roomId = "", draft = {}) {
       const q = quote(r, form.elements.arrival.value, form.elements.departure.value, addons);
       form.dataset.quotedRate = String(r.rate);
       submit.disabled = false;
-      summary.innerHTML = `<img class="quote-photo" src="assets/${roomPhotoFile(roomImages[r.type], r.category)}" alt=""><p class="eyebrow">YOUR STAY</p><h3>${e(r.name)}</h3><p class="muted">Room ${r.id} · ${e(r.type === "Company" ? "Group" : r.type)}<br>${e(r.category)} · Up to ${r.capacity} guest${r.capacity === 1 ? "" : "s"}</p><div class="quote-line"><span>${q.nights} night${q.nights > 1 ? "s" : ""} × ${money(r.rate)}</span><strong>${money(q.roomTotal)}</strong></div><div class="quote-line"><span>Extra bedding</span><strong>${money(q.extras)}</strong></div><div class="quote-line quote-total"><span>Stay total</span><strong>${money(q.accommodation)}</strong></div><div class="deposit-box"><span>50% reservation deposit</span><strong>${money(q.deposit)}</strong><small>To confirm your reservation</small></div><p class="small-text muted">Pay the remaining ${money(q.accommodation - q.deposit)}, plus any later room charges, before check-out.</p>`;
+      summary.innerHTML = `<img class="quote-photo" ${roomPhotoAttributes(r, "450px")} alt=""><p class="eyebrow">YOUR STAY</p><h3>${e(r.name)}</h3><p class="muted">Room ${r.id} · ${e(r.type === "Company" ? "Group" : r.type)}<br>${e(bookingCoolingLabel(r.category))} · Up to ${r.capacity} guest${r.capacity === 1 ? "" : "s"}</p><div class="quote-line"><span>${q.nights} night${q.nights > 1 ? "s" : ""} × ${money(r.rate)}</span><strong>${money(q.roomTotal)}</strong></div><div class="quote-line"><span>Extra bedding</span><strong>${money(q.extras)}</strong></div><div class="quote-line quote-total"><span>Stay total</span><strong>${money(q.accommodation)}</strong></div><div class="deposit-box"><span>50% reservation deposit</span><strong>${money(q.deposit)}</strong><small>To confirm your reservation</small></div><p class="small-text muted">Pay the remaining ${money(q.accommodation - q.deposit)}, plus any later room charges, before check-out.</p>`;
     } catch (err) {
       summary.innerHTML = `<p class="muted" role="status">${e(err.message)}</p>`;
     }
@@ -1430,8 +1442,15 @@ document.addEventListener("click", async (event) => {
     if (action === "pre-arrival") openModal("Pre-arrival details", preArrivalForm(booking(id)));
     if (action === "maintenance-new") openModal("Report a maintenance issue", maintenanceForm(state.rooms));
     if (action === "maintenance-edit") openModal("Maintenance ticket", maintenanceForm(state.rooms, state.maintenance.find(item => item.id === id)));
-    if (action === "recover-password") openModal("Recover your account", `<form id="recover-form" class="workflow-form">${errorMarkup}
-      <label>Account email<input name="email" type="email" maxlength="150" required></label><button type="submit" class="btn primary">Send password reset link</button></form>`);
+    if (action === "recover-password") {
+      const email = $("#auth-form")?.elements.email.value || "";
+      openModal("Reset your password", mailAvailable
+        ? `<form id="recover-form" class="workflow-form">${errorMarkup}
+          <p class="muted">Enter the verified email address on your Albichide account.</p>
+          <label>Account email<input name="email" type="email" maxlength="150" required autocomplete="email" value="${e(email)}"></label>
+          <button type="submit" class="btn primary">Send reset link</button></form>`
+        : '<p class="notice">Password reset emails are unavailable at the moment. Contact reception for help with your account.</p>');
+    }
     if (action === "send-verification") {
       await post("/email/verify");
       toast("Verification email requested.");
@@ -1605,12 +1624,12 @@ document.addEventListener("click", async (event) => {
     if (action === "account")
       openModal(
         "Your account",
-        `<p><strong>${e(user.name)}</strong><br>${e(user.email)} · ${e(user.role)}</p>${user.role === "Guest" ? button("Stay preferences", "preferences", "", "secondary") : ""}${mailAvailable ? (user.emailVerified ? '<p class="muted">Email verified</p>' : button("Verify email", "send-verification", "", "secondary")) : ""}<form id="password-form"><p class="form-error" role="alert" hidden></p><label>Current password<input type="password" name="current" autocomplete="current-password" maxlength="128" required></label><label>New password<input type="password" name="password" minlength="10" maxlength="128" autocomplete="new-password" required></label><div class="modal-footer">${button("Sign out", "logout", "", "secondary", "logout")}<button type="submit" class="btn primary">Change password</button></div></form>`,
+        `<p><strong>${e(user.name)}</strong><br>${e(user.email)} · ${e(user.role)}</p>${user.role === "Guest" ? button("Stay preferences", "preferences", "", "secondary") : ""}${mailAvailable ? (user.emailVerified ? '<p class="muted">Email verified</p>' : button("Verify email", "send-verification", "", "secondary")) : ""}<form id="password-form"><p class="form-error" role="alert" hidden></p><label>Current password<input type="password" name="current" autocomplete="current-password" maxlength="128" required></label><label>New password<input type="password" name="password" minlength="10" maxlength="128" autocomplete="new-password" required></label>${showPassword}<div class="modal-footer">${button("Sign out", "logout", "", "secondary", "logout")}<button type="submit" class="btn primary">Change password</button></div></form>`,
       );
     if (action === "new-user")
       openModal(
         "Add a team member",
-        `<form id="user-form"><p class="form-error" role="alert" hidden></p><label>Full name<input name="name" maxlength="80" required></label><label>Email<input type="email" name="email" maxlength="150" required></label><label>Role<select name="role"><option>Employee</option><option>Admin</option></select></label><label>Department<select name="department">${DEPARTMENTS.map(item => `<option>${e(item)}</option>`).join("")}</select></label><label>Initial password<input type="password" name="password" minlength="10" maxlength="128" autocomplete="new-password" required><small>Share privately. The team member can change this in their account.</small></label><div class="modal-footer"><button class="btn primary" type="submit">Create staff account</button></div></form>`,
+        `<form id="user-form"><p class="form-error" role="alert" hidden></p><label>Full name<input name="name" maxlength="80" required></label><label>Email<input type="email" name="email" maxlength="150" required></label><label>Role<select name="role"><option>Employee</option><option>Admin</option></select></label><label>Department<select name="department">${DEPARTMENTS.map(item => `<option>${e(item)}</option>`).join("")}</select></label><label>Initial password<input type="password" name="password" minlength="10" maxlength="128" autocomplete="new-password" required><small>Share privately. The team member can change this in their account.</small></label>${showPassword}<div class="modal-footer"><button class="btn primary" type="submit">Create staff account</button></div></form>`,
       );
     if (action === "toggle-user") {
       const u = users.find((x) => x.id === id);
@@ -1723,6 +1742,15 @@ document.addEventListener("submit", async (event) => {
     return;
   }
   if (!validateForm(form)) return;
+  if (form.id === "account-link-form" && form.dataset.kind === "reset" &&
+      form.elements.password.value !== form.elements.confirmPassword.value) {
+    const confirmation = form.elements.confirmPassword;
+    confirmation.setCustomValidity("Enter the same password in both fields.");
+    validateField(confirmation);
+    confirmation.focus();
+    confirmation.setCustomValidity("");
+    return;
+  }
   const input = Object.fromEntries(new FormData(form));
   if (form.id === "payment-form")
     input.requestId = form.dataset.requestId ||= crypto.randomUUID();
@@ -1786,16 +1814,19 @@ document.addEventListener("submit", async (event) => {
     }
     if (form.id === "recover-form") {
       await post("/email/recover", input);
-      modal.close();
-      toast("If a verified account matches, we’ll email a link.");
+      openModal("Check your email", '<p>If a verified account matches that address, we’ll send a password reset link.</p>');
     }
     if (form.id === "account-link-form") {
-      await post(`/email/${form.dataset.kind}`, { ...input, token: form.dataset.token });
+      const reset = form.dataset.kind === "reset";
+      await post(`/email/${form.dataset.kind}`, { password: input.password, token: form.dataset.token });
       modal.close();
-      renderAuth();
-      prepareForms(app);
+      if (reset) {
+        user = null;
+        authTab = "login";
+        page = "signin";
+      }
       await init();
-      toast(form.dataset.kind === "reset" ? "Password reset. Sign in with your new password." : "Email verified.");
+      toast(reset ? "Password reset. Sign in with your new password." : "Email verified.");
     }
     if (form.id === "auth-form") {
       user = (
@@ -1901,9 +1932,12 @@ document.addEventListener("submit", async (event) => {
 document.addEventListener(
   "blur",
   (event) => {
+    const form = event.target.form;
     if (
       event.target.matches("input,select,textarea") &&
-      event.target.form?.id !== "resort-search"
+      form?.id !== "resort-search" &&
+      form?.id !== "recover-form" &&
+      !form?.querySelector("[data-show-password]")
     )
       validateField(event.target);
   },
@@ -1931,6 +1965,12 @@ document.addEventListener("drop", event => {
   if (stay) openModal("Preview booking move", amendForm(stay, state.rooms, { roomId: cell.dataset.dropRoom, arrival: cell.dataset.dropDate }));
 });
 document.addEventListener("change", event => {
+  if (event.target.matches("input[data-show-password]")) {
+    for (const field of event.target.form.querySelectorAll('input[autocomplete="current-password"], input[autocomplete="new-password"]')) {
+      field.type = event.target.checked ? "text" : "password";
+    }
+    return;
+  }
   if (event.target.id !== "room-style") return;
   roomFilter = event.target.value;
   render();
@@ -2025,6 +2065,13 @@ setInterval(() => {
     refresh({background:true}).catch(() => {});
 }, 7500);
 async function init() {
+  const params = new URLSearchParams(location.search);
+  const reset = params.has("reset");
+  const token = params.get(reset ? "reset" : "verify");
+  if (token !== null) {
+    if (reset) page = "signin";
+    history.replaceState(null, "", location.pathname + (reset ? "#signin" : location.hash || "#signin"));
+  }
   app.innerHTML = '<div class="loading">Opening Albichide…</div>';
   try {
     const config = await api("/config");
@@ -2049,14 +2096,13 @@ async function init() {
       await refresh();
     } else render();
     prepareForms(app);
-    const params = new URLSearchParams(location.search);
-    if (params.has("reset") || params.has("verify")) {
-      const reset = params.has("reset");
-      const token = params.get(reset ? "reset" : "verify");
-      history.replaceState(null, "", location.pathname + (location.hash || "#signin"));
+    if (token !== null) {
       openModal(reset ? "Choose a new password" : "Verify your email", `<form id="account-link-form" data-token="${e(token)}"
         data-kind="${reset ? "reset" : "confirm"}" class="workflow-form">${errorMarkup}
-        ${reset ? '<label>New password<input type="password" name="password" minlength="10" maxlength="128" autocomplete="new-password" required></label>' : "<p>Confirm that this email belongs to you.</p>"}
+        ${reset ? `<p class="muted">Use at least 10 characters.</p>
+          <label>New password<input type="password" name="password" minlength="10" maxlength="128" autocomplete="new-password" required></label>
+          <label>Confirm new password<input type="password" name="confirmPassword" minlength="10" maxlength="128" autocomplete="new-password" required></label>
+          ${showPassword}` : "<p>Confirm that this email belongs to you.</p>"}
         <button type="submit" class="btn primary">${reset ? "Reset password" : "Verify email"}</button></form>`);
     }
     if (resortSectionForHash(location.hash)) requestAnimationFrame(() => resortNavigation?.navigate(location.hash, {instant:true}));

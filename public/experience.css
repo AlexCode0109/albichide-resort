@@ -162,3 +162,20 @@
   .report-print .report-outlet,.report-print tr { break-inside: avoid; }
   .report-print thead { display: table-header-group; }
 }
+
+/* Keep the entire original product visible, including the edges of its design. */
+.public-product .public-product-gallery,
+.staff-souvenir-gallery { background: var(--surface-soft); }
+.public-product .public-product-gallery img,
+.staff-souvenir-gallery .souvenir-item-image { object-fit: contain; }
+.public-product .public-product-gallery { padding: 0; }
+.public-product .public-product-gallery img { aspect-ratio: 5 / 4; min-height: 108px; }
+.gallery-controls span {
+  background: #16372ee8;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+@media (max-width: 365px) {
+  .public-product-grid { grid-template-columns: 1fr; }
+}

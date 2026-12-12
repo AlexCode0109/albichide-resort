@@ -178,6 +178,12 @@ function session(req, res, u) {
     `coastal_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${production ? "; Secure" : ""}`,
   );
 }
+function clearSessionCookie(res) {
+  res.setHeader(
+    "Set-Cookie",
+    `coastal_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${production ? "; Secure" : ""}`,
+  );
+}
 const limits = new Map();
 function rateLimit(req, type, max) {
   const key = type + ":" + req.socket.remoteAddress,
@@ -378,7 +384,9 @@ const server = http.createServer(async (req, res) => {
       }
       if (["/api/email/reset", "/api/email/confirm"].includes(route) && method === "POST") {
         rateLimit(req, "email-link", 30);
-        mail.useAccountLink(await body(req), route.endsWith("/reset") ? "reset" : "verify");
+        const reset = route === "/api/email/reset";
+        mail.useAccountLink(await body(req), reset ? "reset" : "verify");
+        if (reset) clearSessionCookie(res);
         return json(res, 200, { ok: true });
       }
       const user = getSession(req);
@@ -401,10 +409,7 @@ const server = http.createServer(async (req, res) => {
         db.prepare("DELETE FROM sessions WHERE token=?").run(
           hashToken(token || ""),
         );
-        res.setHeader(
-          "Set-Cookie",
-          `coastal_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${production ? "; Secure" : ""}`,
-        );
+        clearSessionCookie(res);
         return json(res, 200, { ok: true });
       }
       if (route === "/api/password" && method === "POST") {
@@ -758,14 +763,15 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     const bytes = await readFile(target);
+    const hasAccountToken = url.searchParams.has("reset") || url.searchParams.has("verify");
     res.writeHead(200, {
       "Content-Type": types[path.extname(target)] || "application/octet-stream",
       "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Referrer-Policy": hasAccountToken ? "no-referrer" : "strict-origin-when-cross-origin",
       "X-Frame-Options": "DENY",
       "Content-Security-Policy":
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'",
-      "Cache-Control": "no-cache",
+      "Cache-Control": hasAccountToken ? "no-store" : "no-cache",
     });
     res.end(method === "HEAD" ? undefined : bytes);
   } catch (error) {

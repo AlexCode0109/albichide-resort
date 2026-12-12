@@ -1,6 +1,7 @@
 import { money, ROOM_AMENITIES } from "./domain.js";
 import { OUTLETS } from "./workflows.js";
 import { souvenirPhotos } from "./souvenir-shop.js";
+import { photoSources } from "./photos.js";
 
 export const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -19,11 +20,11 @@ export function galleryMarkup(style, room, category = room?.category) {
     <div class="room-album${hasCoolingPhoto ? " room-album-variant" : ""}">
       ${hasCoolingPhoto
         ? `<figure>
-            <img src="assets/${photo}" alt="Illustration of ${escapeHtml(style.name.toLowerCase())} with ${category === "Air-conditioned" ? "wall-mounted air conditioning" : "a ceiling fan"} and an open bathroom doorway" width="760" height="504">
+            <img src="assets/${photo}"${photoSources("assets/" + photo, "(max-width: 680px) 92vw, 540px")} alt="Illustration of ${escapeHtml(style.name.toLowerCase())} with ${category === "Air-conditioned" ? "wall-mounted air conditioning" : "a ceiling fan"} and an open bathroom doorway" width="1536" height="1024" decoding="async">
             <figcaption>Generated illustration of the room style and cooling. Check the listed amenities for this room.</figcaption>
           </figure>`
-        : `<figure><img src="assets/${style.image}-wide.jpg" alt="${escapeHtml(style.name)} shown from the entrance" width="1300" height="867"><figcaption>Wide view</figcaption></figure>
-          <figure><img src="assets/${style.image}.jpg" alt="${escapeHtml(style.layout)}" width="1000" height="667"><figcaption>Bed layout</figcaption></figure>`}
+        : `<figure><img src="assets/${style.image}-wide.jpg" alt="${escapeHtml(style.name)} shown from the entrance" width="1300" height="867" decoding="async"><figcaption>Wide view</figcaption></figure>
+          <figure><img src="assets/${style.image}.jpg" alt="${escapeHtml(style.layout)}" width="1000" height="667" decoding="async"><figcaption>Bed layout</figcaption></figure>`}
     </div>
     <section class="album-details" aria-label="Accommodation details">
       ${room ? `<p class="room-profile-name">${escapeHtml(room.name)} · Room ${escapeHtml(room.id)}</p>` : ""}
@@ -53,7 +54,7 @@ export function experiencesMarkup({ location = "", directions = "" } = {}) {
   return `<section class="resort-experiences" id="resort-experiences" aria-labelledby="experiences-title">
     <div class="experiences-heading"><p class="eyebrow">AROUND THE RESORT</p><h2 id="experiences-title">Welcome to Albichide.</h2></div>
     <div class="experience-grid">${cards.map(card => `<article class="experience-card">
-      <img src="assets/${card.photo}" alt="" loading="lazy" width="800" height="530">
+      <img src="assets/${card.photo}"${photoSources("assets/" + card.photo, "(max-width: 680px) 92vw, (max-width: 1800px) 32vw, 550px")} alt="${card.name}" loading="lazy" width="1536" height="1024" decoding="async">
       <div><h3>${card.name}</h3><p>${card.copy}</p>
       <button type="button" class="btn secondary" data-action="${card.outlet ? "browse-outlet" : "resort-map"}" ${card.outlet ? `data-id="${card.outlet}"` : ""}>${card.outlet ? `View ${card.name === "Souvenir Shop" ? card.name : "restaurant"}` : "Explore the resort map"}</button></div>
     </article>`).join("")}</div>
@@ -68,14 +69,14 @@ export function publicOutletMarkup(id, products, options = {}) {
   const intro = id === "souvenir" ? "Browse keepsakes before your visit. Purchase at the shop during your stay."
     : "Browse what’s available. Order in person during your stay.";
   const ownOrders = id === "souvenir" ? (options.orders || []) : [];
-  return `<div class="public-outlet-hero"><img src="assets/${outlet.photo}" alt="" width="1200" height="800"><p>${intro}</p></div>
+  return `<div class="public-outlet-hero"><img src="assets/${outlet.photo}"${photoSources("assets/" + outlet.photo, "(max-width: 950px) 90vw, 850px")} alt="${escapeHtml(outlet.name)}" width="1536" height="1024" decoding="async"><p>${intro}</p></div>
     ${products.length ? `<div class="public-product-grid">${products.map(product => {
       const photos = product.images?.length ? souvenirPhotos(product) : souvenirPhotos(product);
       const status = product.status || (product.available ? "Available" : "Unavailable");
       return `<article class="public-product">
         ${photos.length ? `<div class="public-product-gallery" data-souvenir-gallery="0">
-          ${photos.map((photo, index) => `<img class="${index ? "gallery-slide" : "gallery-slide active"}" src="${escapeHtml(photo)}" alt="${escapeHtml(product.name)}" loading="lazy" width="500" height="400">`).join("")}
-          ${photos.length > 1 ? `<div class="gallery-controls"><button type="button" data-souvenir-slide="-1" data-id="${escapeHtml(product.id)}" aria-label="Previous photo">‹</button><span>More photos · ${photos.length}</span><button type="button" data-souvenir-slide="1" data-id="${escapeHtml(product.id)}" aria-label="Next photo">›</button></div>` : ""}
+          ${photos.map((photo, index) => `<img class="${index ? "gallery-slide" : "gallery-slide active"}" src="${escapeHtml(photo)}" alt="${escapeHtml(product.name)}" loading="lazy" width="500" height="400" decoding="async">`).join("")}
+          ${photos.length > 1 ? `<div class="gallery-controls"><button type="button" data-action="souvenir-slide" data-souvenir-slide="-1" data-id="${escapeHtml(product.id)}" aria-label="Previous photo">‹</button><span>More photos · ${photos.length}</span><button type="button" data-action="souvenir-slide" data-souvenir-slide="1" data-id="${escapeHtml(product.id)}" aria-label="Next photo">›</button></div>` : ""}
         </div>` : ""}
         <div><h3>${escapeHtml(product.name)}</h3><p>${escapeHtml(product.description)}</p>
         <strong>${money(product.price)}</strong> <span class="product-status ${product.available ? "available" : "unavailable"}">${escapeHtml(status)}${typeof product.stock === "number" ? ` · ${product.stock} in stock` : ""}</span>

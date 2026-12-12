@@ -1,5 +1,6 @@
 import { money, today, shiftDate, nights } from "./domain.js";
-import { renderResortGallery } from "./resort-gallery.js?v=1.8.0";
+import { photoSources } from "./photos.js";
+import { renderResortGallery } from "./resort-gallery.js?v=1.8.5";
 
 import { experiencesMarkup, galleryMarkup, roomPhotoFile } from "./resort-extras.js";
 
@@ -121,7 +122,7 @@ export function roomCollection({ rooms, search, availableIds = null, checked = f
     }
     const photo = roomPhotoFile(style.image, search.category);
     const cooling = search.category === "Air-conditioned" ? "Air-conditioned" : "Without air conditioning";
-    return `<article class="stay-card" data-room-type="${escape(style.type)}"><div class="stay-photo"><img src="assets/${photo}" alt="Illustrative ${escape(style.name.toLowerCase())} · ${escape(cooling.toLowerCase())}" loading="lazy" width="760" height="504"><span class="stay-cooling">${cooling}</span></div><div class="stay-card-body"><h3>${style.name}</h3><p class="stay-rate">${room ? `From <strong>${money(room.rate).replace(".00", "")}</strong><span> / night</span>` : "Please ask reception"}</p><p class="room-card-status" id="room-status-${style.image}">${escape(detail)}</p><button type="button" class="room-gallery-link" data-action="room-gallery" data-id="${style.image}" data-room-id="${escape(room?.id)}" data-category="${escape(search.category)}" aria-label="View ${escape(style.name)} photos and details">View photos &amp; details</button>${action}</div></article>`;
+    return `<article class="stay-card" data-room-type="${escape(style.type)}"><div class="stay-photo"><img src="assets/${photo}"${photoSources("assets/" + photo, "(max-width: 680px) 47vw, (max-width: 1800px) 24vw, 420px")} alt="Illustrative ${escape(style.name.toLowerCase())} · ${escape(cooling.toLowerCase())}" loading="lazy" decoding="async" width="1536" height="1024"><span class="stay-cooling">${cooling}</span></div><div class="stay-card-body"><h3>${style.name}</h3><p class="stay-rate">${room ? `From <strong>${money(room.rate).replace(".00", "")}</strong><span> / night</span>` : "Please ask reception"}</p><p class="room-card-status" id="room-status-${style.image}">${escape(detail)}</p><button type="button" class="room-gallery-link" data-action="room-gallery" data-id="${style.image}" data-room-id="${escape(room?.id)}" data-category="${escape(search.category)}" aria-label="View ${escape(style.name)} photos and details">View photos &amp; details</button>${action}</div></article>`;
   }).join("");
   const count = choices.length;
   const summary = loading ? "Checking rooms for your stay…" : checked ? `${count} room${count === 1 ? "" : "s"} available · ${escape(search.category.toLowerCase())}` : "Choose your dates and we’ll check available rooms.";

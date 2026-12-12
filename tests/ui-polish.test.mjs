@@ -28,6 +28,7 @@ test("resort slideshow opens on the grounds and exposes next and previous button
   assert.equal((markup.match(/data-gallery-photo/g) || []).length, 3);
   assert.equal((markup.match(/aria-hidden="false"/g) || []).length, 1);
   assert.deepEqual([...markup.matchAll(/guest-slides\/(\w+)-portrait\.jpg/g)].map((match) => match[1]), ["resort", "reception", "pool"]);
+  assert.equal((markup.match(/data-step=/g) || []).length, 2);
   assert.equal((markup.match(/<button /g) || []).length, 2);
   assert.match(markup, /data-gallery-caption aria-live="off"/);
 });

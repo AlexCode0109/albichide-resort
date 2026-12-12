@@ -1,6 +1,6 @@
 # Feature review
 
-| Area | Included in v1.8.0 | Live setup or remaining work |
+| Area | Included in v1.8.5 | Live setup or remaining work |
 | --- | --- | --- |
 | Guest experience | Direct public souvenir navigation, room albums and inclusions, pool and facilities showcase, resort map, preference notes and pre-arrival details | Confirm actual rooms, inclusions, local directions, photos, and location in Settings |
 | Front desk | Today filters, calendar with drag to preview, deposit deadline, stay changes, groups and bill splits | Rehearse with the rates, policies and room inventory used for the demonstration |

@@ -12,16 +12,16 @@ On compact desktop screens the room grid and contact footer can share the viewpo
 
 `public/motion.css` contains original styles inspired by these public pattern references:
 
-- [Hover.css](https://ianlunn.github.io/Hover/): an underline growing from the center, a restrained button lift, and photo zoom.
+- [Hover.css](https://ianlunn.github.io/Hover/): an underline growing from the center and a restrained button lift.
 - [Animate.css](https://animate.style/): the idea of short fade/slide entrances and respecting reduced-motion preferences.
 
 Neither library is copied, bundled, fetched from a CDN, or required by this project. There is no extra package to install.
 
-The underline takes 220ms, button transitions 180ms, photo zoom 450ms, and dialog entry 180ms. Hover-only lifts and zoom are limited to precise pointing devices. Keyboard focus is visible without hover, and disabled buttons do not lift.
+The underline takes 220ms, button transitions 180ms, and dialog entry 180ms. Hover lifts are limited to precise pointing devices. Keyboard focus is visible without hover, and disabled buttons do not lift.
 
-The opening gallery shows three locally bundled photos. Guests choose a photo with the previous/next buttons, Left/Right arrow keys or a horizontal touch swipe. A crossfade and small zoom accompany the change, and the selected photo survives background data refreshes. The initial hero copy and booking dock enter once, with a short stagger. Room and experience photos receive a brief entrance when they first enter view.
+The opening gallery rotates through three locally bundled photos every six seconds. The desktop progress line fills before each change. Guests can also use the previous and next buttons, the Left and Right arrow keys, or a horizontal swipe. A click or swipe starts a new interval. The gallery waits while its controls have keyboard focus, while the tab is hidden, or while the gallery is mostly out of view. Slides crossfade and the selected photo survives background data refreshes. The initial hero copy and booking dock enter once, with a short stagger. Room and experience photos receive a brief entrance when they first enter view.
 
-`prefers-reduced-motion: reduce` disables the decorative animation, transitions, photo/card movement and smooth scrolling. Both normal and reduced motion were reviewed in the browser.
+`prefers-reduced-motion: reduce` disables automatic slide changes, decorative animations, transitions and smooth scrolling. Both normal and reduced motion were reviewed in the browser.
 
 The mobile guest navigation closes on Escape, outside interaction or route selection. The staff drawer keeps keyboard focus inside while open and restores it to the trigger when dismissed. Native booking date inputs remain labelled, keyboard-accessible and usable with the browser picker.
 

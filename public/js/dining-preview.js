@@ -3,6 +3,7 @@
 import { money } from "./domain.js";
 import { escapeHtml as escape } from "./resort-extras.js";
 import { OUTLETS } from "./workflows.js";
+import { photoSources } from "./photos.js";
 
 export const sampleMenu = [
   {"name": "Truffle Wild Mushroom Velouté", "category": "Starters", "servingLabel": "Good for 1 person", "desc": "Roasted forest mushrooms, herb oil, toasted sourdough soldiers.", "price": 320, "pax": 1, "photo": "assets/menu/mushroom-veloute.jpg"},
@@ -42,7 +43,7 @@ export function diningPreview(products = []) {
   const categories = [...new Set(dishes.map(item => item.category))];
   return `<div class="menu-sample">
     <div class="dining-intro">
-      <img src="assets/${OUTLETS.restaurant.photo}" alt="Guests dining at timber tables in a warmly lit resort restaurant" width="1200" height="800">
+      <img src="assets/${OUTLETS.restaurant.photo}"${photoSources("assets/" + OUTLETS.restaurant.photo, "(max-width: 650px) 92vw, 550px")} alt="Servers attend to guests in the garden restaurant" width="1536" height="1024" decoding="async">
       <div class="dining-intro-copy">
         <h3>Garden dining</h3>
         <p>${sample
@@ -70,7 +71,7 @@ export function diningPreview(products = []) {
       <button type="button" class="menu-clear" hidden>Clear filters</button>
     </div>
     <ul id="dish-list" class="dish-grid">${dishes.map(item => `<li class="dish-card">
-      ${item.photo ? `<img src="${escape(item.photo)}" alt="${escape(item.name)}${sample || item.illustrative ? " (illustration)" : ""}" width="760" height="504" loading="lazy" decoding="async">` : ""}
+      ${item.photo ? `<img src="${escape(item.photo)}"${sample || item.illustrative ? photoSources(item.photo, "(max-width: 365px) 90vw, (max-width: 700px) 44vw, 320px") : ""} alt="${escape(item.name)}${sample || item.illustrative ? " (illustration)" : ""}" width="1536" height="1024" loading="lazy" decoding="async">` : ""}
       <div class="dish-body">
         <p class="dish-category">${escape(item.category)}${item.servingLabel ? ` · ${escape(item.servingLabel)}` : ""}</p>
         <div class="dish-title"><h3>${escape(item.name)}</h3><span class="dish-price">${money(item.price).replace(/\.00$/, "")}</span></div>

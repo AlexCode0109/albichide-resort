@@ -132,10 +132,8 @@
   width: 100%; height: 100%; object-fit: cover;
   object-position: center 54%;
   opacity: 0;
-  transition: opacity .65s ease, transform 1s cubic-bezier(.22,.68,.26,1);
-  transform: scale(1.035);
 }
-.scene-photos img[aria-hidden=false] { opacity: 1; transform: scale(1); }
+.scene-photos img[aria-hidden=false] { opacity: 1; }
 .scene-photos::after {
   content: "";
   background:
@@ -192,7 +190,7 @@
 .scene-controls button:active { transform: scale(.95); }
 .scene-index { display: flex; align-items: center; gap: 14px; margin-right: 14px; font: 600 .84rem var(--sans); font-variant-numeric: tabular-nums; }
 .scene-index i { width: 90px; height: 2px; background: #ffffff57; }
-.scene-index i::before { content: ""; display: block; height: 100%; background: currentColor; transform-origin: left; transform: scaleX(var(--progress,.3333)); transition: transform .48s ease; }
+.scene-progress { display: block; height: 100%; background: #f4d599; transform-origin: left; transform: scaleX(0); }
 
 /* Native controls remain focusable and keep the platform date picker. */
 .stay-planner { margin-top: calc(-1 * var(--dock-space)); position: relative; display: flow-root; }
@@ -415,7 +413,7 @@ dialog.restaurant-dialog { width: min(1040px, calc(100vw - 28px)); }
   border-radius: 11px;
   overflow: hidden;
 }
-.dining-intro > img { width: 100%; height: 100%; min-height: 210px; max-height: 285px; object-fit: cover; }
+.dining-intro > img { display: block; width: 100%; height: 100%; min-height: 210px; max-height: 285px; object-fit: cover; }
 .dining-intro-copy { align-self: center; padding: clamp(17px, 3.2vw, 35px); }
 .dining-intro-copy h3 { font: 500 clamp(2.1rem, 4vw, 3.65rem)/1 var(--serif); margin: 0 0 12px; }
 .dining-intro-copy p:not(.eyebrow) { color: var(--muted); font-size: .92rem; line-height: 1.55; margin: 0 0 15px; }
