@@ -16,28 +16,29 @@ If missing, get Node from https://nodejs.org/en/download and Git from https://gi
 
 ## Update the existing GitHub repository
 
-The v1.8.0 patch was checked against `main` at `df33fd2`, after merged PR #1. It includes the new images as well as the source changes. Save `Albichide_v1.8.0_GitHub.patch` to Downloads. In the VS Code PowerShell terminal for your existing clone, start from a clean working tree:
+The UI refresh patch targets `main` at commit `25b1543` (after the merged souvenir workflows). Save `Albichide_UI_Refresh.patch` to Downloads. In the VS Code PowerShell terminal for your existing clone, begin with a clean working tree:
 
 ```powershell
 git status
 git switch main
 git pull --ff-only
-git switch -c feature/albichide-1.8.0
-git apply --check --ignore-space-change "$env:USERPROFILE\Downloads\Albichide_v1.8.0_GitHub.patch"
+git switch -c ui/albichide-refresh
+git apply --check "$env:USERPROFILE\Downloads\Albichide_UI_Refresh.patch"
 ```
 
-If the last command succeeds, apply and verify the patch:
+If the check succeeds, apply and verify the patch:
 
 ```powershell
-git apply --ignore-space-change "$env:USERPROFILE\Downloads\Albichide_v1.8.0_GitHub.patch"
+git apply "$env:USERPROFILE\Downloads\Albichide_UI_Refresh.patch"
+npm run verify-install
 npm run check
 npm test
 git add -A
-git commit -m "Add Albichide 1.8.0 guest and staff workflows"
-git push -u origin feature/albichide-1.8.0
+git commit -m "Refresh Albichide guest and staff UI"
+git push -u origin ui/albichide-refresh
 ```
 
-Open a pull request to `main`. If `git apply --check` reports a conflict, stop there and review the overlap with the newer changes. The release ZIP can also be run from a separate test folder.
+Open a pull request into `main`. If the patch check reports conflicts, keep your team's newer edits and review the overlapping files before applying the update. In a separate folder, you can also run the complete ZIP without changing your existing clone or database.
 
 ## Publish from VS Code
 
@@ -110,7 +111,7 @@ Open http://localhost:3001, sign in and confirm the expected account, reservatio
 
 ### Enable email delivery
 
-Set `RESEND_API_KEY`, `MAIL_FROM` (a verified sender at your Resend domain), and the deployed HTTPS `APP_ORIGIN`. Start by verifying one test account and requesting a reset link. Test both booking confirmation and the reminder for an arrival tomorrow in Philippine time. Timely reminders require the service to be running.
+Set `RESEND_API_KEY`, `MAIL_FROM` (a verified sender at your Resend domain), and the deployed HTTPS `APP_ORIGIN`. Admins, employees and guests can confirm their address using **Account → Verify email** and request a reset using **Forgot password?** on the sign-in page. Test both booking confirmation and the reminder for an arrival tomorrow in Philippine time. Timely reminders require the service to be running.
 
 ### Live rehearsal
 

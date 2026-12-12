@@ -1,27 +1,35 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-type="place">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="app-version" content="1.8.0" />
+    <meta name="app-version" content="1.8.5" />
+    <meta name="page-type" content="place" />
+    <meta name="site-kind" content="other" />
+    <meta name="page-kind" content="place" />
     <meta name="theme-color" content="#2f483e" />
     <meta
       name="description"
-      content="Welcome to Albichide Resort. Find a comfortable room, enjoy the pool, and plan your stay."
+      content="Explore Albichide Resort in the Philippines. Compare rooms for one to twelve guests, check availability and book your stay by the pool."
     />
     <title>Albichide · Resort & Retreat</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="assets/pool.jpg" as="image" />
-    <script src="js/theme.js?v=1.8.0"></script>
-    <link rel="stylesheet" href="styles.css?v=1.8.0" />
-    <link rel="stylesheet" href="theme.css?v=1.8.0" />
-    <link rel="stylesheet" href="editorial.css?v=1.8.0" />
-    <link rel="stylesheet" href="botanical.css?v=1.8.0" />
-    <link rel="stylesheet" href="gallery.css?v=1.8.0" />
-    <link rel="stylesheet" href="selects.css?v=1.8.0" />
-    <link rel="stylesheet" href="experience.css?v=1.8.0" />
-    <link rel="stylesheet" href="motion.css?v=1.8.0" />
-    <script type="module" src="js/app.js?v=1.8.0"></script>
+    <link rel="preload" as="image" href="assets/guest-slides/resort-portrait.jpg" media="(max-width: 760px)" fetchpriority="high" />
+    <link rel="preload" as="image" href="assets/guest-slides/resort-1280.jpg" media="(width > 760px)"
+          imagesrcset="assets/guest-slides/resort-1280.jpg 1280w, assets/guest-slides/resort-wide.jpg 2400w"
+          imagesizes="max(100vw, 178svh)" fetchpriority="high" />
+    <link rel="preload" href="assets/fonts/editorial-normal.ttf" as="font" type="font/ttf" crossorigin />
+    <script src="js/theme.js?v=1.8.5"></script>
+    <link rel="stylesheet" href="styles.css?v=1.8.5" />
+    <link rel="stylesheet" href="theme.css?v=1.8.5" />
+    <link rel="stylesheet" href="editorial.css?v=1.8.5" />
+    <link rel="stylesheet" href="botanical.css?v=1.8.5" />
+    <link rel="stylesheet" href="gallery.css?v=1.8.5" />
+    <link rel="stylesheet" href="selects.css?v=1.8.5" />
+    <link rel="stylesheet" href="experience.css?v=1.8.5" />
+    <link rel="stylesheet" href="workspace.css?v=1.8.5" />
+    <link rel="stylesheet" href="motion.css?v=1.8.5" />
+    <script type="module" src="js/app.js?v=1.8.5"></script>
   </head>
   <body>
     <div id="app"></div>

@@ -1,6 +1,6 @@
 {
   "name": "albichide-resort",
-  "version": "1.8.0",
+  "version": "1.8.5",
   "private": true,
   "type": "module",
   "description": "Pool resort management with guest, employee and administrator accounts",
@@ -8,7 +8,7 @@
     "dev": "node --env-file-if-exists=.env server.mjs",
     "start": "node --env-file-if-exists=.env server.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check server.mjs && node --check server-mail.mjs && node --check server-operations.mjs && node --check public/js/app.js && node --check public/js/booking.js && node --check public/js/desk-tools.js && node --check public/js/domain.js && node --check public/js/editorial.js && node --check public/js/navigation.js && node --check public/js/operations.js && node --check public/js/release.js && node --check public/js/reports.js && node --check public/js/resort-extras.js && node --check public/js/resort-gallery.js && node --check public/js/resort-map.js && node --check public/js/souvenir-shop.js && node --check public/js/store.js && node --check public/js/theme.js && node --check public/js/workflows.js && node --check scripts/restore-backup.mjs && node --check scripts/verify-release.mjs",
+    "check": "node --check server.mjs && node --check server-mail.mjs && node --check server-operations.mjs && node --check public/js/app.js && node --check public/js/booking.js && node --check public/js/dining-preview.js && node --check public/js/desk-tools.js && node --check public/js/domain.js && node --check public/js/editorial.js && node --check public/js/navigation.js && node --check public/js/operations.js && node --check public/js/photos.js && node --check public/js/release.js && node --check public/js/reports.js && node --check public/js/resort-extras.js && node --check public/js/resort-gallery.js && node --check public/js/resort-map.js && node --check public/js/souvenir-shop.js && node --check public/js/store.js && node --check public/js/theme.js && node --check public/js/workflows.js && node --check scripts/restore-backup.mjs && node --check scripts/verify-release.mjs",
     "verify-install": "node scripts/verify-release.mjs"
   },
   "engines": {

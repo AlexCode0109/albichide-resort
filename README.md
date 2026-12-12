@@ -1,8 +1,8 @@
-# Albichide Resort v1.8.0
+# Albichide Resort v1.8.5 · UI refresh
 
 Albichide manages a pool resort with a public website, a guest account area, and a staff workspace. Four room types, a shared SQLite database, and light and dark themes ship with the project. The initial room catalogue has 12 rooms. Review their prices before accepting bookings.
 
-Start with [START_HERE.md](START_HERE.md). Node.js 24 or newer is required. There are no npm dependencies to install.
+Start with [START_HERE.md](START_HERE.md). See the [UI refresh notes](docs/UI_REFRESH.md) for the design changes and team integration boundaries. Node.js 24 or newer is required. There are no npm dependencies to install.
 
 ```sh
 npm start
@@ -45,7 +45,7 @@ The built-in HTML reports work with the existing Node and SQLite app. [pdfmake](
 ## Deploy, recover and collaborate
 
 - [GitHub and Railway setup](docs/GITHUB_AND_HOSTING.md) covers the release patch, permanent volume, private owner setup code, restored backups and the live rehearsal.
-- [Outlet integration](docs/TEAM_INTEGRATION.md) covers the guest and cashier views and the shared sales API. Souvenir products and photos from PR #1 are included. Add the group's actual products and prices for Bar and Restaurant.
+- [Outlet integration](docs/TEAM_INTEGRATION.md) covers the guest and cashier views and the shared sales API. Souvenir products and photos from PR #1 are included. Publish the group's actual products, stock and prices for Bar and Restaurant.
 - [Feature review](docs/FEATURE_REVIEW.md) shows what shipped and what needs live setup.
 - [Photo credits](docs/PHOTO_CREDITS.md) lists the illustrative room and resort imagery. Enter the resort's actual address and directions in Resort settings.
 - Optional Resend configuration enables verification, password recovery, booking emails and next-day reminders. It uses the deployment's HTTPS origin and a verified sender.

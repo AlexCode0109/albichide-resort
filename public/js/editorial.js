@@ -1,7 +1,8 @@
 import { money, today, shiftDate, nights } from "./domain.js";
-import { renderResortGallery } from "./resort-gallery.js?v=1.8.0";
+import { photoSources } from "./photos.js";
+import { renderResortGallery } from "./resort-gallery.js?v=1.8.5";
 
-import { experiencesMarkup, galleryMarkup } from "./resort-extras.js";
+import { experiencesMarkup, galleryMarkup, roomPhotoFile } from "./resort-extras.js";
 
 const escape = (value) =>
   String(value ?? "").replace(
@@ -19,7 +20,7 @@ export const ROOM_STYLES = [
     capacity: "One guest",
     layout: "One single bed",
     description:
-      "A little space of your own. A simple, comfortable room for an unhurried solo stay.",
+      "A room for one, with a single bed and space to unpack.",
   },
   {
     type: "Double / Couple",
@@ -28,7 +29,7 @@ export const ROOM_STYLES = [
     capacity: "Up to two guests",
     layout: "One double bed",
     description:
-      "For time together. A double bed and a comfortable place to return to after a day by the pool.",
+      "Share a double bed or stretch out on your own after a swim.",
   },
   {
     type: "Family",
@@ -38,7 +39,7 @@ export const ROOM_STYLES = [
     layout:
       "Two double beds; an extra mattress or bed is required for a fifth guest",
     description:
-      "Room for the people who make a getaway feel like home. Choose extra bedding when you book.",
+      "Two double beds sleep four. For a fifth guest, add a bed or mattress when you book.",
   },
   {
     type: "Company",
@@ -47,7 +48,7 @@ export const ROOM_STYLES = [
     capacity: "Six to twelve guests",
     layout: "A shared group room with individual beds",
     description:
-      "Keep everyone together. A practical shared space for company outings, reunions, and a little time away.",
+      "Individual beds in one shared room keep your group together.",
   },
 ];
 
@@ -119,24 +120,73 @@ export function roomCollection({ rooms, search, availableIds = null, checked = f
         ? `<button type="button" class="btn secondary room-reserve" data-action="room-category" data-id="${escape(alternative)}">Try ${alternative === "Air-conditioned" ? "air-conditioned" : "non air-conditioned"}</button>`
         : `<button type="button" class="btn secondary room-reserve" data-action="change-dates">Try other dates</button>`;
     }
-    return `<article class="stay-card" data-room-type="${escape(style.type)}"><div class="stay-photo"><img src="assets/${style.image}.jpg" alt="${escape(style.layout)}" loading="lazy" width="1000" height="667"></div><div class="stay-card-body"><h3>${style.name}</h3><p class="stay-rate">${room ? `From <strong>${money(room.rate).replace(".00", "")}</strong><span> / night</span>` : "Please ask reception"}</p><p class="room-card-status" id="room-status-${style.image}">${escape(detail)}</p><button type="button" class="room-gallery-link" data-action="room-gallery" data-id="${style.image}" data-room-id="${escape(room?.id)}" aria-label="View ${escape(style.name)} photos and details">View photos &amp; details</button>${action}</div></article>`;
+    const photo = roomPhotoFile(style.image, search.category);
+    const cooling = search.category === "Air-conditioned" ? "Air-conditioned" : "Without air conditioning";
+    return `<article class="stay-card" data-room-type="${escape(style.type)}"><div class="stay-photo"><img src="assets/${photo}"${photoSources("assets/" + photo, "(max-width: 680px) 47vw, (max-width: 1800px) 24vw, 420px")} alt="Illustrative ${escape(style.name.toLowerCase())} · ${escape(cooling.toLowerCase())}" loading="lazy" decoding="async" width="1536" height="1024"><span class="stay-cooling">${cooling}</span></div><div class="stay-card-body"><h3>${style.name}</h3><p class="stay-rate">${room ? `From <strong>${money(room.rate).replace(".00", "")}</strong><span> / night</span>` : "Please ask reception"}</p><p class="room-card-status" id="room-status-${style.image}">${escape(detail)}</p><button type="button" class="room-gallery-link" data-action="room-gallery" data-id="${style.image}" data-room-id="${escape(room?.id)}" data-category="${escape(search.category)}" aria-label="View ${escape(style.name)} photos and details">View photos &amp; details</button>${action}</div></article>`;
   }).join("");
   const count = choices.length;
   const summary = loading ? "Checking rooms for your stay…" : checked ? `${count} room${count === 1 ? "" : "s"} available · ${escape(search.category.toLowerCase())}` : "Choose your dates and we’ll check available rooms.";
   return `<div class="rooms-intro">
-    <div><p class="eyebrow">ROOMS & STAYS</p><h2>Find a room you’ll love.</h2></div>
+    <div><p class="eyebrow">STAY AT ALBICHIDE</p><h2>Choose your room</h2></div>
     <div class="room-comfort" role="group" aria-label="Room comfort" data-comfort="${ROOM_CATEGORIES.indexOf(search.category)}">
       ${ROOM_CATEGORIES.map(category => `<button type="button" data-action="room-category" data-id="${category}" aria-pressed="${category === search.category}">${category}</button>`).join("")}
     </div>
   </div><p id="availability-status" class="room-results-note" role="status">${summary}</p>
-  <div class="room-results"><div class="editorial-room-grid">${cards}</div>
+  <div class="room-results"><p class="room-photo-note">Room images illustrate each room type and cooling option.</p><div class="editorial-room-grid">${cards}</div>
   ${checked && !count ? '<p class="no-rooms-note">No rooms match just yet. Try another comfort option or different dates, or ask reception for help.</p>' : ""}</div>`;
 }
 
+const glyphs = {
+  menu: "M2 8h20M2 16h20",
+  close: "m5 5 14 14M19 5 5 19",
+  user: "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0",
+  calendar: "M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3ZM7 2v6m10-6v6M3 11h18",
+  guests: "M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 21v-1a7 6 0 0 1 14 0v1m0-17a4 4 0 0 1 0 8m2 3a6 6 0 0 1 4 6",
+  chevron: "m6 9 6 6 6-6",
+  down: "M12 3v17m-7-7 7 7 7-7",
+};
+const symbol = key => `<svg class="line-icon ${key}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${glyphs[key]}"/></svg>`;
+
+// Keep the sun and ripples from the resort's favicon at every entry point.
+export const crest = `<svg class="resort-crest" viewBox="0 0 52 44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+  <path d="M15 25a11 11 0 0 1 22 0M26 2v8m-9-6 3 7M9 9l6 6M4 16l8 3M35 4l-3 7m11-2-6 6m11 1-8 3"/>
+  <path d="M2 26q6-4 12 0t12 0 12 0 12 0M5 32q5-3 10 0t11 0 11 0 10 0M11 38q4-2 8 0t8 0 8 0 6 0"/>
+</svg>`;
+
 export function guestHeader({ user, themeButton, active = "resort" }) {
   const employee = user && user.role !== "Guest";
-  const sectionLink = (id, label) => `<a href="#${id}" data-resort-section="${id}" aria-label="${label}" ${active === id ? 'aria-current="location"' : ""}>${id === "resort-rooms" ? '<span class="nav-wide">Rooms & stays</span><span class="nav-short">Rooms</span>' : label}</a>`;
-  return `<header class="resort-header"><a class="resort-wordmark" href="#resort" aria-label="Albichide Resort home"><span>ALBICHIDE</span><small>RESORT & RETREAT</small></a><nav class="resort-navigation" aria-label="Resort navigation">${sectionLink("resort", "The resort")}${sectionLink("resort-rooms", "Rooms & stays")}<button type="button" class="resort-map-link public-souvenir-link" data-action="browse-outlet" data-id="souvenir" aria-haspopup="dialog">Souvenir Shop</button>${sectionLink("resort-contact", "Contact")}<button type="button" class="resort-map-link" data-action="resort-map" aria-haspopup="dialog" aria-label="Resort map"><span class="nav-wide">Resort map</span><span class="nav-short">Map</span></button>${user ? `<a href="#${employee ? "dashboard" : "reservations"}" ${active === "reservations" ? 'aria-current="page"' : ""}>${employee ? "Workspace" : "My stays"}</a>${!employee ? `<a href="#payments" ${active === "payments" ? 'aria-current="page"' : ""}>Payments</a>` : ""}` : '<a href="#signin">Sign in</a>'}</nav><div class="resort-header-actions">${themeButton}${user ? `<button class="resort-account" data-action="account" aria-label="Open account menu">${escape(user.name.split(" ")[0])}</button>` : ""}</div></header>`;
+  const link = (id, label) => `<a href="#${id}" data-resort-section="${id}" ${active === id ? 'aria-current="location"' : ""}>${label}</a>`;
+  return `<header class="resort-header">
+    <a class="resort-logo" href="#resort" aria-label="Albichide Resort home">${crest}<span>Albichide<small>Resort & Retreat</small></span></a>
+    <button type="button" class="resort-menu" aria-controls="guest-links" aria-expanded="false" aria-label="Resort navigation">${symbol("menu")}${symbol("close")}</button>
+    <nav id="guest-links" class="resort-navigation" aria-label="Resort navigation">
+      ${link("resort", "The resort")}${link("resort-rooms", "Rooms & stays")}
+      <button type="button" data-action="resort-map" aria-haspopup="dialog">Resort map</button>
+      <button type="button" class="public-restaurant-link" data-action="browse-outlet" data-id="restaurant" aria-haspopup="dialog">Restaurant</button>
+      <button type="button" class="public-souvenir-link" data-action="browse-outlet" data-id="souvenir" aria-haspopup="dialog">Souvenir Shop</button>
+      ${link("resort-contact", "Contact")}
+      ${user ? `<a href="#${employee ? "dashboard" : "reservations"}" ${active === "reservations" ? 'aria-current="page"' : ""}>${employee ? "Workspace" : "My stays"}</a>${!employee ? `<a href="#payments" ${active === "payments" ? 'aria-current="page"' : ""}>Payments</a>` : ""}` : ""}
+    </nav>
+    <div class="resort-header-actions">${themeButton}${user
+      ? `<button class="guest-access" data-action="account" aria-label="Open account menu">${symbol("user")}<span>${escape(user.name.split(" ")[0])}</span></button>`
+      : `<a class="guest-access" href="#signin">${symbol("user")}Sign in</a>`}
+    </div>
+  </header>`;
+}
+
+const dateFormat = new Intl.DateTimeFormat("en-GB", { day:"numeric", month:"short", year:"numeric", timeZone:"UTC" });
+export function displayStayDate(value) {
+  const date = new Date(value + "T00:00Z");
+  return Number.isFinite(+date) ? dateFormat.format(date) : "Choose date";
+}
+
+function dateField(key, title, value, min) {
+  return `<label for="stay-${key}" class="date-field">
+    ${symbol("calendar")}<span class="booking-label">${title}</span>
+    <span class="booking-value" aria-hidden="true">${displayStayDate(value)}</span>${symbol("chevron")}
+    <input id="stay-${key}" name="${key}" type="date" value="${escape(value)}" min="${min}" required aria-describedby="${key}-feedback">
+    <small class="field-error" id="${key}-feedback" data-error-for="${key}"></small>
+  </label>`;
 }
 export function guestFooter({ contact = "", user }) {
   return `<footer class="resort-footer compact-footer"><span>© ${new Date().getFullYear()} Albichide Resort · Philippines</span><div id="resort-contact">${contact ? `<span class="reception-contact">${escape(contact)}</span>` : "Questions about your stay?"}<button class="footer-help" data-action="guest-help">Contact reception</button></div></footer>`;
@@ -157,49 +207,47 @@ export function renderResort({
   return `<div class="editorial-site compact-resort" id="resort">
     ${guestHeader({ user, themeButton, active })}
     <main>
-      <section class="editorial-hero" aria-labelledby="resort-hero-title">
-        <div class="hero-copy">
-          <p class="eyebrow">YOUR POOLSIDE GETAWAY</p>
-          <h1 id="resort-hero-title">Welcome to Albichide.<br><em>Stay, swim, and unwind.</em></h1>
+      <section class="arrival-scene" aria-labelledby="resort-hero-title" data-enter>
+        <div class="arrival-copy">
+          <p class="arrival-kicker">Albichide Resort <span>Philippines</span></p>
+          <h1 id="resort-hero-title">Slow days<br><em>by the pool.</em></h1>
+          <a href="#resort-rooms" class="explore-stays">${symbol("down")}Explore our rooms</a>
         </div>
         ${renderResortGallery()}
       </section>
+      <div class="stay-planner">
       <section class="booking-dock" id="resort-book" aria-label="Find your stay">
         <form id="resort-search" class="booking-bar" novalidate>
           <input type="hidden" name="category" value="${escape(normalizeStaySearch(search).category)}">
-          <label for="stay-arrival">Check-in
-            <input id="stay-arrival" name="arrival" type="date" value="${escape(search.arrival)}" min="${today()}" required aria-describedby="arrival-feedback">
-            <small class="field-error" id="arrival-feedback" data-error-for="arrival"></small>
-          </label>
-          <label for="stay-departure">Check-out
-            <input id="stay-departure" name="departure" type="date" value="${escape(search.departure)}" min="${shiftDate(search.arrival || today(), 1)}" required aria-describedby="departure-feedback">
-            <small class="field-error" id="departure-feedback" data-error-for="departure"></small>
-          </label>
-          <label for="stay-guests">Guests
+          ${dateField("arrival", "Check-in", search.arrival, today())}
+          ${dateField("departure", "Check-out", search.departure, shiftDate(search.arrival || today(), 1))}
+          <label for="stay-guests" class="guest-field">
+            ${symbol("guests")}<span class="booking-label">Guests</span>${symbol("chevron")}
             <select id="stay-guests" name="guests" aria-describedby="guests-feedback">
               ${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}" ${Number(search.guests) === i + 1 ? "selected" : ""}>${i + 1} guest${i ? "s" : ""}</option>`).join("")}
             </select>
             <small class="field-error" id="guests-feedback" data-error-for="guests"></small>
           </label>
-          <button type="submit" class="btn primary booking-submit">Find rooms</button>
+          <button type="submit" class="btn primary booking-submit"><span>Find rooms</span>${symbol("down")}</button>
           <p class="booking-search-message" id="booking-search-message" role="status"></p>
         </form>
       </section>
-      <section class="editorial-rooms" id="resort-rooms">
+      <section class="editorial-rooms" id="resort-rooms" aria-label="Rooms and availability">
         <div id="room-collection">${roomCollection({ rooms, search, availableIds, checked })}</div>
       </section>
+      </div>
       ${personalNextStep ? `<div class="personal-stay">${personalNextStep}</div>` : ""}
       ${experiencesMarkup({ location, directions })}
       <section class="compact-policies" aria-label="Before you book">
-        <details><summary>50% deposit</summary><p>Pay half of your booked room nights and bedding. Reception verifies your payment before confirming the reservation.</p></details>
-        <details><summary>Beds & guest limits</summary><p>Single: 1. Double: 2. Family: up to 5, with an extra mattress or bed for the fifth guest. Group: up to 12. Extra bedding does not raise these limits.</p></details>
-        <details><summary>Check-in & your bill</summary><p>Reception handles check-in and check-out. Later room charges are added to your bill and settled before check-out. Sign in to manage your own stays.</p></details>
+        <details><summary>50% deposit</summary><p>Pay half the cost of your room and bedding. Reception confirms your stay after verifying the deposit.</p></details>
+        <details><summary>Beds & guest limits</summary><p>Singles sleep one, doubles sleep two and group rooms sleep up to twelve. Family rooms sleep four, or five with an extra bed or mattress.</p></details>
+        <details><summary>Check-in & your bill</summary><p>Check in at reception with your booking reference. You can review room charges in My stays and settle the balance before you leave.</p></details>
       </section>
     </main>
     ${guestFooter({ contact, user })}
   </div>`;
 }
 
-export function roomDetailsMarkup(room, style = ROOM_STYLES.find(item => item.type === room?.type)) {
-  return galleryMarkup(style, room);
+export function roomDetailsMarkup(room, style = ROOM_STYLES.find(item => item.type === room?.type), category = room?.category) {
+  return galleryMarkup(style, room, category);
 }

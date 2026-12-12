@@ -178,6 +178,12 @@ function session(req, res, u) {
     `coastal_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${production ? "; Secure" : ""}`,
   );
 }
+function clearSessionCookie(res) {
+  res.setHeader(
+    "Set-Cookie",
+    `coastal_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${production ? "; Secure" : ""}`,
+  );
+}
 const limits = new Map();
 function rateLimit(req, type, max) {
   const key = type + ":" + req.socket.remoteAddress,
@@ -334,7 +340,7 @@ const server = http.createServer(async (req, res) => {
         const state = load();
         return json(res, 200, {
           rooms: state.rooms.map(
-            ({ id, name, type, category, capacity, rate, condition }) => ({
+            ({ id, name, type, category, capacity, rate, condition, amenities }) => ({
               id,
               name,
               type,
@@ -342,6 +348,7 @@ const server = http.createServer(async (req, res) => {
               capacity,
               rate,
               condition,
+              ...(amenities && { amenities }),
             }),
           ),
           contact: state.settings?.contact || "",
@@ -377,7 +384,9 @@ const server = http.createServer(async (req, res) => {
       }
       if (["/api/email/reset", "/api/email/confirm"].includes(route) && method === "POST") {
         rateLimit(req, "email-link", 30);
-        mail.useAccountLink(await body(req), route.endsWith("/reset") ? "reset" : "verify");
+        const reset = route === "/api/email/reset";
+        mail.useAccountLink(await body(req), reset ? "reset" : "verify");
+        if (reset) clearSessionCookie(res);
         return json(res, 200, { ok: true });
       }
       const user = getSession(req);
@@ -400,10 +409,7 @@ const server = http.createServer(async (req, res) => {
         db.prepare("DELETE FROM sessions WHERE token=?").run(
           hashToken(token || ""),
         );
-        res.setHeader(
-          "Set-Cookie",
-          `coastal_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${production ? "; Secure" : ""}`,
-        );
+        clearSessionCookie(res);
         return json(res, 200, { ok: true });
       }
       if (route === "/api/password" && method === "POST") {
@@ -679,6 +685,22 @@ const server = http.createServer(async (req, res) => {
               throw Error("Enter a room rate between 1 and 1,000,000.");
             r.rate = rules.round(Number(input.rate));
           }
+          if (input.amenities !== undefined) {
+            requireRole(user, "Admin");
+            if (!input.amenities || typeof input.amenities !== "object" || Array.isArray(input.amenities)) {
+              throw Error("Enter valid room amenities.");
+            }
+            const amenities = { ...r.amenities };
+            for (const { key, label } of rules.ROOM_AMENITIES) {
+              if (!Object.hasOwn(input.amenities, key)) continue;
+              if (typeof input.amenities[key] !== "string") throw Error(`Enter text for ${label.toLowerCase()}.`);
+              const value = work.boundedText(input.amenities[key], rules.ROOM_AMENITY_LIMIT, label);
+              if (value) amenities[key] = value;
+              else delete amenities[key];
+            }
+            if (Object.keys(amenities).length) r.amenities = amenities;
+            else delete r.amenities;
+          }
           return r;
         });
         return json(res, 200, result);
@@ -741,14 +763,15 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     const bytes = await readFile(target);
+    const hasAccountToken = url.searchParams.has("reset") || url.searchParams.has("verify");
     res.writeHead(200, {
       "Content-Type": types[path.extname(target)] || "application/octet-stream",
       "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Referrer-Policy": hasAccountToken ? "no-referrer" : "strict-origin-when-cross-origin",
       "X-Frame-Options": "DENY",
       "Content-Security-Policy":
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'",
-      "Cache-Control": "no-cache",
+      "Cache-Control": hasAccountToken ? "no-store" : "no-cache",
     });
     res.end(method === "HEAD" ? undefined : bytes);
   } catch (error) {
