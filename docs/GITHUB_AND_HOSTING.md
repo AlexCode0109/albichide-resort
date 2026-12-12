@@ -14,73 +14,49 @@ Keep existing installations if Node is version 24 or newer and Git responds. VS 
 
 If missing, get Node from https://nodejs.org/en/download and Git from https://git-scm.com/downloads. Close and reopen VS Code after installing.
 
-## Update the existing GitHub repository
+## Work from a Git clone
 
-The UI refresh patch targets `main` at commit `25b1543` (after the merged souvenir workflows). Save `Albichide_UI_Refresh.patch` to Downloads. In the VS Code PowerShell terminal for your existing clone, begin with a clean working tree:
+Clone the repository once and open the cloned folder in VS Code. The website ZIP can run locally. A Git clone is the folder to use for commits and pushes.
 
 ```powershell
-git status
-git switch main
-git pull --ff-only
-git switch -c ui/albichide-refresh
-git apply --check "$env:USERPROFILE\Downloads\Albichide_UI_Refresh.patch"
+git clone https://github.com/AlexCode0109/albichide-resort.git
+cd albichide-resort
+git status --short --branch
 ```
 
-If the check succeeds, apply and verify the patch:
+Check that your working tree is clean before starting a new task. Start a short-lived branch from the latest `main`. Change the example branch and file paths to match your work.
 
 ```powershell
-git apply "$env:USERPROFILE\Downloads\Albichide_UI_Refresh.patch"
-npm run verify-install
+git fetch origin
+git switch -c feature/restaurant-menu origin/main
+```
+
+After editing, verify the changes, stage only the files for that task, and push your branch.
+
+```powershell
 npm run check
 npm test
-git add -A
-git commit -m "Refresh Albichide guest and staff UI"
-git push -u origin ui/albichide-refresh
+git add public/js/dining-preview.js
+git commit -m "Update restaurant menu"
+git push -u origin HEAD
 ```
 
-Open a pull request into `main`. If the patch check reports conflicts, keep your team's newer edits and review the overlapping files before applying the update. In a separate folder, you can also run the complete ZIP without changing your existing clone or database.
+Open a pull request into `main`. Keep restaurant, bar and souvenir changes in their own pull requests. Coordinate changes to shared files such as `app.js`, `domain.js` and `server.mjs`. The repository ignores the local database, `.env` and dependencies.
 
-## Publish from VS Code
+## Update an open pull request
 
-1. Open the project folder.
-2. Select **Source Control** on the left, then **Initialize Repository** if shown.
-3. Stage the project files, enter `Initial resort management system`, and commit.
-4. Choose **Publish to GitHub**, sign in, and choose the visibility you want for the source. Keep access restricted if you intend to share only with group members.
-5. On GitHub, open the repository’s **Settings → Collaborators** and invite your groupmates.
+With the pull request branch checked out and the working tree clean, merge the latest `main` into it.
 
-The `.gitignore` excludes the database, passwords in `.env`, dependencies, and hosting state. Review the staged files before publishing. Share the repository URL with your groupmates; do not send the live database or passwords through Git.
-
-If Git asks for your identity, use your own name and GitHub email, configured for this project:
-
-```sh
-git config user.name "Your Name"
-git config user.email "your-email@example.com"
+```powershell
+git fetch origin
+git merge origin/main
 ```
 
-## Work together
+If Git reports conflicts, review the overlapping edits and stage each resolution. For images, compare the two versions and keep the intended asset. Commit the merge, run the checks above, and push to the same branch. GitHub updates the existing pull request and reruns its checks. A normal push preserves the shared branch history.
 
-Each groupmate clones the repository using **Git: Clone** in VS Code. Everyone needs Node 24 or newer, then runs `npm start` in their clone.
+## Mark a release
 
-Local clones have separate databases. Git push/pull shares the source code, not guest records. Once the resort is hosted, everybody using that hosted URL shares the hosted database.
-
-Before starting a module:
-
-```sh
-git switch main
-git pull
-git switch -c feature/restaurant
-```
-
-After editing:
-
-```sh
-npm test
-git add .
-git commit -m "Add restaurant module"
-git push -u origin feature/restaurant
-```
-
-Open a pull request on GitHub and have a teammate review it before merging. Give each teammate their own module files; coordinate changes to `app.js`, `domain.js`, and `server.mjs` to reduce conflicts. Do not use force push to resolve routine conflicts.
+Keep the package version, browser entry point, server release constant and release manifest aligned. From the release checkout, run `npm run verify-install` after refreshing the manifest and run `npm test`. Tag the resulting commit on `main` after the release pull request is merged.
 
 ## Deploy the complete app on Railway
 

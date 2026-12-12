@@ -44,7 +44,7 @@ The built-in HTML reports work with the existing Node and SQLite app. [pdfmake](
 
 ## Deploy, recover and collaborate
 
-- [GitHub and Railway setup](docs/GITHUB_AND_HOSTING.md) covers the release patch, permanent volume, private owner setup code, restored backups and the live rehearsal.
+- [GitHub and Railway setup](docs/GITHUB_AND_HOSTING.md) covers Git branches and pull requests, deployment, persistent storage and restoring backups.
 - [Outlet integration](docs/TEAM_INTEGRATION.md) covers the guest and cashier views and the shared sales API. Souvenir products and photos from PR #1 are included. Publish the group's actual products, stock and prices for Bar and Restaurant.
 - [Feature review](docs/FEATURE_REVIEW.md) shows what shipped and what needs live setup.
 - [Photo credits](docs/PHOTO_CREDITS.md) lists the illustrative room and resort imagery. Enter the resort's actual address and directions in Resort settings.

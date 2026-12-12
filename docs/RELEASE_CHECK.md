@@ -2,7 +2,7 @@
 
 | Area | Verified |
 | --- | --- |
-| GitHub baseline | Based on GitHub main commit 25b1543 after the merged souvenir workflows. The ZIP and patch preserve product imagery, catalogue and outlet code. |
+| GitHub baseline | PR #5 incorporates the garden update from PR #4 and the v1.8.5 release. The merged changes preserve the souvenir catalogue, product imagery and outlet workflows. |
 | Archive and source | Package, browser entry point and server report the same version. Release manifest checks the SHA-256 hashes. The ZIP excludes accounts, database files, build caches and environment credentials. |
 | Automated checks | 109 passing checks include password recovery for all account types, availability, capacity, pricing, permissions, deposit expiry, overlaps, group atomicity, stock deductions, sale reversals, receipts and folio splits. |
 | Production settings, local | Fresh owner setup rejects attempts without the setup code. Guests remain scoped to their own stays, and outlet/housekeeping accounts see their own tools. |

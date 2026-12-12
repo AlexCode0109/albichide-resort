@@ -1,0 +1,4 @@
+# Keep release checksums consistent across Windows, macOS and Linux.
+* text=auto eol=lf
+*.jpg binary
+*.ttf binary

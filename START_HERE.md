@@ -38,4 +38,4 @@ If PowerShell blocks `npm.ps1`, use **`npm.cmd start`** or **`npm.cmd run verify
 
 Do not open `index.html` directly or use Live Server. Accounts and shared records need the Node server.
 
-After this works locally, follow **`docs/GITHUB_AND_HOSTING.md`** for group collaboration and hosting. The UI patch targets GitHub main at commit `25b1543` after the merged souvenir workflow. Live deployment checks use your Railway service.
+For GitHub updates, work from a Git clone. See [GitHub and hosting](docs/GITHUB_AND_HOSTING.md) for branches, pull requests and Railway deployment.
