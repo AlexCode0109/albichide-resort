@@ -35,7 +35,11 @@ export function createResortNavigation(root, { active = "resort", onActive = () 
       onActive(section);
     }
   }
+  function updateHeader() {
+    root.classList.toggle("past-top", view.scrollY > 24);
+  }
   function update() {
+    updateHeader();
     frame = undefined;
     if (!root.isConnected) { destroy(); return; }
     if (locked) { setActive(locked); return; }
@@ -101,6 +105,7 @@ export function createResortNavigation(root, { active = "resort", onActive = () 
   view.addEventListener("wheel", userScroll, { passive: true });
   view.addEventListener("touchstart", userScroll, { passive: true });
   view.addEventListener("keydown", userScroll);
+  updateHeader();
   setActive(active);
   return { navigate, destroy };
 }

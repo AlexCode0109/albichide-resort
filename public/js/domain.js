@@ -4,6 +4,13 @@ export const ADDONS = [
   { id: "mattress", name: "Extra mattress", rate: 250 },
   { id: "bed", name: "Extra bed", rate: 400 },
 ];
+export const ROOM_AMENITIES = [
+  { key: "bathroom", label: "Bathroom", example: "Private bathroom with shower" },
+  { key: "view", label: "Room view", example: "Garden, pool or beach view" },
+  { key: "toiletries", label: "Toiletries", example: "Soap and shampoo provided" },
+  { key: "extras", label: "Other amenities", example: "Wi-Fi, towels or a mini fridge" },
+];
+export const ROOM_AMENITY_LIMIT = 160;
 export const CLOSED = ["Checked out", "Cancelled", "No-show", "Expired"];
 export const money = (amount) =>
   new Intl.NumberFormat("en-PH", {

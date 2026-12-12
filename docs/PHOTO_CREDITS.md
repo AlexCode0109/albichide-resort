@@ -2,6 +2,10 @@
 
 Images illustrate the room category and resort atmosphere. Replace them with the actual resort’s owned photographs before advertising a real property. Photos are bundled locally so the site does not depend on image search or a CDN at runtime.
 
+The guest carousel’s pool, lobby and resort grounds photos in `public/assets/guest-slides/` are generated scenes.
+
+The opening resort grounds slide shows a generated view of the landscaped pool. The garden pool slide uses the supplied photographs of Andrea Brillantes and includes imagined resort guests.
+
 | Local file                  | Subject                                          | Source                                                                                                            |
 | --------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | `public/assets/pool.jpg`    | Swimming pool and garden with two guests         | AI edit of the [original pool photograph](https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7) |
@@ -14,12 +18,14 @@ Unsplash license: https://unsplash.com/license. Pexels license: https://www.pexe
 
 Cormorant Garamond and Manrope are bundled locally from Google Fonts under the SIL Open Font License. Their license files are included in `public/assets/fonts/`. The edited pool image is 1536 pixels wide.
 
-The reception, restaurant, bar, and shop previews in `public/assets/map-*.jpg` are AI-generated concept images. Image edits preserve the existing settings and add these scenes.
+The reception, restaurant, bar, and shop previews in `public/assets/map-*.jpg` are generated concept images. The updated restaurant and shop photos use the supplied reference images for atmosphere and composition.
 
 - Two guests chat beside the pool loungers and cream umbrella.
 - A receptionist in sage greets an arriving guest at the wooden desk.
 - A bartender serves two guests at the garden bar.
-- Two guests have lunch beside the open restaurant windows.
-- A shop attendant welcomes a guest browsing woven goods.
+- Guests dine at wooden tables in a lantern-lit restaurant.
+- A shop attendant helps a guest browse woven goods at a bamboo counter.
+
+The interactive resort map is an original isometric illustration of the website’s existing room wings and facilities.
 
 The `single-wide.jpg`, `double-wide.jpg`, `family-wide.jpg` and `company-wide.jpg` gallery views are AI-generated wider illustrations derived from the corresponding room reference photos. They illustrate the layouts alongside the original files. The tote, hat, mug and eight magnet product photos are included from the team's [merged souvenir PR](https://github.com/AlexCode0109/albichide-resort/pull/1).

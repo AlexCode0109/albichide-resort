@@ -1,21 +1,4 @@
 /* Original, theme-specific CSS. Pattern references: docs/MOTION_AND_NAVIGATION.md. */
-.resort-navigation > a {
-  position: relative;
-  border-bottom-color: transparent !important;
-}
-.resort-navigation > a::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 2px;
-  background: var(--copper);
-  transform: scaleX(0);
-  transform-origin: center;
-}
-.resort-navigation > a[aria-current] { color: var(--ink); }
-.resort-navigation > a[aria-current]::after,
-.resort-navigation > a:focus-visible::after { transform: scaleX(1); }
-.resort-navigation > a:focus-visible { outline-offset: 4px; }
 #resort-rooms, #resort-contact { scroll-margin-top: calc(var(--resort-header-height) + var(--booking-dock-height) + 12px); }
 
 /* Data refreshes must not replay the page's entry animation. */
@@ -26,36 +9,22 @@
   .room-comfort::before { transition: transform 240ms cubic-bezier(.22,.72,.28,1); }
   .room-results .results-entering,
   .map-place-preview.preview-entering { animation: haven-arrive 260ms ease-out; }
-  .resort-navigation > a::after { transition: transform 220ms cubic-bezier(.2,.7,.2,1); }
-  .resort-navigation > a { transition: color 180ms ease; }
   .btn, .room-comfort button, .nav-link, .icon-btn, .table-btn {
     transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease;
   }
   .stay-card { transition: transform 240ms ease, box-shadow 240ms ease; }
   .stay-photo img { transition: transform 450ms cubic-bezier(.2,.7,.2,1); }
-  .compact-resort.is-entering .hero-copy { animation: resort-welcome-in 560ms cubic-bezier(.22,.72,.28,1) both; }
-  .compact-resort.is-entering .resort-gallery { animation: haven-arrive 520ms ease-out both; }
-  .resort-gallery[data-gallery-animated] img[data-state="current"] {
-    animation: gallery-arrive 780ms cubic-bezier(.22,.72,.28,1) both;
-  }
-  .resort-gallery[data-gallery-animated] img[data-state="leaving"] {
-    animation: gallery-leave 780ms cubic-bezier(.22,.72,.28,1) both;
-  }
-  .resort-gallery-dot::before { transition: width 220ms ease, background-color 220ms ease; }
-  @keyframes gallery-arrive {
-    from { opacity: 0; transform: translateX(calc(var(--gallery-direction) * 3%)) scale(1.045); }
-    to { opacity: 1; transform: none; }
-  }
-  @keyframes gallery-leave {
-    from { visibility: visible; opacity: 1; transform: none; }
-    to { visibility: hidden; opacity: 0; transform: translateX(calc(var(--gallery-direction) * -2%)) scale(1.045); }
-  }
+  .is-entering [data-enter] .arrival-copy > * { animation: pool-rise .74s cubic-bezier(.2,.7,.2,1) backwards; }
+  .is-entering [data-enter] h1 { animation-delay: .08s; }
+  .is-entering [data-enter] .explore-stays { animation-delay: .18s; }
+  .is-entering .booking-dock { animation: pool-rise .62s .16s cubic-bezier(.2,.7,.2,1) backwards; }
+  .is-entering .scene-photos { animation: pool-settle 1.3s cubic-bezier(.17,.64,.27,1) backwards; }
+  .stay-photo.in-view img, .experience-card.in-view img { animation: develop .92s ease-out backwards; }
+  @keyframes pool-rise { from { opacity: 0; transform: translateY(15px); } }
+  @keyframes pool-settle { from { transform: scale(1.032); } }
+  @keyframes develop { from { opacity: .6; filter: saturate(.22); } }
   dialog[open] { animation: haven-dialog 180ms ease-out; }
   .compact-policies details[open] > p { animation: haven-arrive 200ms ease-out; }
-  @keyframes resort-welcome-in {
-    from { opacity: .35; transform: translateX(clamp(-28px, -2vw, -12px)); }
-    to { opacity: 1; transform: none; }
-  }
   @keyframes haven-arrive {
     from { opacity: .65; transform: translateY(6px); }
     to { opacity: 1; transform: translateY(0); }
@@ -75,8 +44,6 @@
   }
 }
 @media (hover: hover) and (pointer: fine) {
-  .resort-navigation > a:hover::after { transform: scaleX(1); }
-  .resort-navigation > a:hover { color: var(--ink); }
   .room-comfort button:hover:not([aria-pressed=true]) { border-color: var(--border); }
   .stay-card:hover .stay-photo img { transform: scale(1.025); }
 }
