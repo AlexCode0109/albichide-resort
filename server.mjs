@@ -334,7 +334,7 @@ const server = http.createServer(async (req, res) => {
         const state = load();
         return json(res, 200, {
           rooms: state.rooms.map(
-            ({ id, name, type, category, capacity, rate, condition }) => ({
+            ({ id, name, type, category, capacity, rate, condition, amenities }) => ({
               id,
               name,
               type,
@@ -342,6 +342,7 @@ const server = http.createServer(async (req, res) => {
               capacity,
               rate,
               condition,
+              ...(amenities && { amenities }),
             }),
           ),
           contact: state.settings?.contact || "",
@@ -678,6 +679,22 @@ const server = http.createServer(async (req, res) => {
             )
               throw Error("Enter a room rate between 1 and 1,000,000.");
             r.rate = rules.round(Number(input.rate));
+          }
+          if (input.amenities !== undefined) {
+            requireRole(user, "Admin");
+            if (!input.amenities || typeof input.amenities !== "object" || Array.isArray(input.amenities)) {
+              throw Error("Enter valid room amenities.");
+            }
+            const amenities = { ...r.amenities };
+            for (const { key, label } of rules.ROOM_AMENITIES) {
+              if (!Object.hasOwn(input.amenities, key)) continue;
+              if (typeof input.amenities[key] !== "string") throw Error(`Enter text for ${label.toLowerCase()}.`);
+              const value = work.boundedText(input.amenities[key], rules.ROOM_AMENITY_LIMIT, label);
+              if (value) amenities[key] = value;
+              else delete amenities[key];
+            }
+            if (Object.keys(amenities).length) r.amenities = amenities;
+            else delete r.amenities;
           }
           return r;
         });

@@ -1,36 +1,57 @@
-import { money } from "./domain.js";
+import { money, ROOM_AMENITIES } from "./domain.js";
 import { OUTLETS } from "./workflows.js";
 import { souvenirPhotos } from "./souvenir-shop.js";
 
 export const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-export function galleryMarkup(style, room) {
-  return `<div class="room-album">
-    <figure><img src="assets/${style.image}-wide.jpg" alt="${escapeHtml(style.name)} shown from the entrance" width="1300" height="867"><figcaption>Wide view</figcaption></figure>
-    <figure><img src="assets/${style.image}.jpg" alt="${escapeHtml(style.layout)}" width="1000" height="667"><figcaption>Bed layout</figcaption></figure>
-  </div>
-  <section class="album-details">
-    <p>${escapeHtml(style.description)}</p>
-    <dl class="room-details-list">
-      <div><dt>Sleeping arrangement</dt><dd>${escapeHtml(style.layout)}</dd></div>
-      <div><dt>Guest capacity</dt><dd>${room ? `Up to ${room.capacity} guest${room.capacity === 1 ? "" : "s"}` : style.capacity}</dd></div>
-      ${room ? `<div><dt>Room comfort</dt><dd>${escapeHtml(room.category)}</dd></div><div><dt>Nightly rate for ${escapeHtml(room.name)}</dt><dd>${money(room.rate)}</dd></div>` : ""}
-      <div><dt>Included in room rate</dt><dd>Your selected accommodation and its standard beds.</dd></div>
-      <div><dt>Optional extras</dt><dd>Extra bedding, mattresses and beds are priced when you book. Confirm pool hours and other inclusions with reception.</dd></div>
-    </dl>
-    <small class="muted">Illustrative room photos. Ask reception for the exact room configuration.</small>
-  </section>`;
+export function roomPhotoFile(image, category) {
+  if (category === "Air-conditioned") return `room-views/${image}-ac.jpg`;
+  if (category === "Non air-conditioned") return `room-views/${image}-fan.jpg`;
+  return `${image}.jpg`;
+}
+
+export function galleryMarkup(style, room, category = room?.category) {
+  const photo = roomPhotoFile(style.image, category);
+  const hasCoolingPhoto = photo.startsWith("room-views/");
+  const cooling = category === "Non air-conditioned" ? "Without air conditioning" : category;
+  return `<div class="room-profile">
+    <div class="room-album${hasCoolingPhoto ? " room-album-variant" : ""}">
+      ${hasCoolingPhoto
+        ? `<figure>
+            <img src="assets/${photo}" alt="Illustration of ${escapeHtml(style.name.toLowerCase())} with ${category === "Air-conditioned" ? "wall-mounted air conditioning" : "a ceiling fan"} and an open bathroom doorway" width="760" height="504">
+            <figcaption>Generated illustration of the room style and cooling. Check the listed amenities for this room.</figcaption>
+          </figure>`
+        : `<figure><img src="assets/${style.image}-wide.jpg" alt="${escapeHtml(style.name)} shown from the entrance" width="1300" height="867"><figcaption>Wide view</figcaption></figure>
+          <figure><img src="assets/${style.image}.jpg" alt="${escapeHtml(style.layout)}" width="1000" height="667"><figcaption>Bed layout</figcaption></figure>`}
+    </div>
+    <section class="album-details" aria-label="Accommodation details">
+      ${room ? `<p class="room-profile-name">${escapeHtml(room.name)} · Room ${escapeHtml(room.id)}</p>` : ""}
+      <p>${escapeHtml(style.description)}</p>
+      <dl class="room-details-list">
+        <div><dt>Sleeping arrangement</dt><dd>${escapeHtml(style.layout)}</dd></div>
+        <div><dt>Guest capacity</dt><dd>${room ? `Up to ${room.capacity} guest${room.capacity === 1 ? "" : "s"}` : style.capacity}</dd></div>
+        ${cooling ? `<div><dt>Room cooling</dt><dd>${escapeHtml(cooling)}</dd></div>` : ""}
+        ${room ? `<div><dt>Nightly rate</dt><dd>${money(room.rate)}</dd></div>` : ""}
+        ${ROOM_AMENITIES.map(({ key, label }) => `<div><dt>${label}</dt><dd>${room?.amenities?.[key]
+          ? escapeHtml(room.amenities[key])
+          : '<span class="muted">Confirm with reception</span>'}</dd></div>`).join("")}
+        <div><dt>Included in room rate</dt><dd>Your selected accommodation and its standard beds.</dd></div>
+      </dl>
+      <p class="room-amenity-note">Extra bedding, mattresses and beds are priced when you book.</p>
+      ${hasCoolingPhoto ? "" : '<small class="muted">Illustrative room photos. Ask reception for the exact room configuration.</small>'}
+    </section>
+  </div>`;
 }
 
 export function experiencesMarkup({ location = "", directions = "" } = {}) {
   const cards = [
     { name: "Pool & garden", photo: "pool.jpg", copy: "Spend the afternoon by the outdoor pool, with garden paths and shaded loungers nearby.", map: "pool" },
-    { name: "Garden dining", photo: "map-restaurant.jpg", copy: "Explore the restaurant and poolside bar during your stay.", outlet: "restaurant" },
-    { name: "Souvenir Shop", photo: "map-shop.jpg", copy: "Take a little of Albichide home. See what’s available at the resort shop.", outlet: "souvenir" },
+    { name: "Garden dining", photo: OUTLETS.restaurant.photo, copy: "Browse the restaurant menu before your visit.", outlet: "restaurant" },
+    { name: "Souvenir Shop", photo: OUTLETS.souvenir.photo, copy: "Browse woven keepsakes and gifts at the resort shop.", outlet: "souvenir" },
   ];
   return `<section class="resort-experiences" id="resort-experiences" aria-labelledby="experiences-title">
-    <div class="experiences-heading"><p class="eyebrow">AROUND THE RESORT</p><h2 id="experiences-title">Make a day of your stay.</h2></div>
+    <div class="experiences-heading"><p class="eyebrow">AROUND THE RESORT</p><h2 id="experiences-title">Welcome to Albichide.</h2></div>
     <div class="experience-grid">${cards.map(card => `<article class="experience-card">
       <img src="assets/${card.photo}" alt="" loading="lazy" width="800" height="530">
       <div><h3>${card.name}</h3><p>${card.copy}</p>

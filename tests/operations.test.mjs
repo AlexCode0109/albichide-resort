@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { frontDeskGroups, cleaningQueue } from "../public/js/operations.js";
-import { MAP_PLACES, renderResortMap } from "../public/js/resort-map.js";
+import { MAP_PLACES, renderMapPreview, renderResortMap } from "../public/js/resort-map.js";
 const now = "2026-12-05";
 const booking = (id, status, arrival, departure, roomId = "101") => ({ id, status, arrival, departure, roomId });
 
@@ -41,8 +41,24 @@ test("cancelled and unpaid stays do not outrank confirmed arrivals in the cleani
 });
 test("illustrative map identifies all room wings and resort facilities without private records", () => {
   const html = renderResortMap();
-  for (const label of ["101–102", "201–204", "301–303", "401–403", "Restaurant", "Pool", "Bar", "Reception", "Souvenirs"]) assert.ok(html.includes(label));
+  for (const label of ["101–102", "201–204", "301–303", "401–403", "Restaurant", "Pool", "Bar", "Reception", "Souvenir Shop"]) {
+    assert.ok(html.includes(label), `${label} appears on the map`);
+  }
   assert.equal((html.match(/data-action="map-place"/g) || []).length, MAP_PLACES.length);
+  for (const place of MAP_PLACES) {
+    assert.match(html, new RegExp(`data-id="${place.id}"[^>]*>${place.name}</button>`));
+  }
+  assert.doesNotMatch(html, /map-legend|tabindex="-1"/);
   assert.ok(html.includes("Illustrative layout, not to scale"));
   assert.equal(/guest@example|Checked in|occupied|emergency exit/i.test(html), false);
+});
+
+test("map room previews show the matching room and cooling illustration", () => {
+  for (const [placeId, room] of [["single", "single"], ["double", "double"], ["family", "family"], ["group", "company"]]) {
+    const place = MAP_PLACES.find(item => item.id === placeId);
+    assert.ok(renderMapPreview(place).includes(`assets/room-views/${room}-ac.jpg`));
+    const fan = renderResortMap(placeId, "Non air-conditioned");
+    assert.ok(fan.includes(`assets/room-views/${room}-fan.jpg`));
+    assert.match(fan, /data-id="Non air-conditioned" data-place="[^"]+" aria-pressed="true"/);
+  }
 });

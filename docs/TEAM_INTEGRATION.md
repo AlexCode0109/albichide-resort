@@ -4,6 +4,14 @@ Guests can browse **Souvenir Shop** from the public resort header without signin
 
 The three staff routes are `#bar`, `#restaurant` and `#souvenir`. They share the renderer in `public/js/desk-tools.js` and the workspace shell in `public/js/app.js`. Public catalogues are available at `GET /api/catalogue/:outlet`. Bianca's existing souvenir images and item descriptions are included. Add your group's real menu and stock through the staff product form or build outlet-specific views on these APIs.
 
+## Restaurant contribution
+
+The restaurant team's supplied `resort.html` contains markup, styling, JavaScript, sample dishes, a demonstration staff PIN and browser-local data. The source file remains unchanged. Its standalone login and local storage are kept separate from the live resort accounts, reservations and folios.
+
+The guest restaurant action displays the live shared catalogue when it has published products. While that catalogue is empty, `public/js/dining-preview.js` shows the 12 sample dishes from the supplied file with search, categories and serving-size filters. This read-only menu is explicitly labelled as a sample. It creates no orders, stock changes or room charges.
+
+The restaurant team owns its POS, reservations and menu management. The shared API below remains the path for real sales and room charges. Confirm the menu, prices and stock with that team before publishing products. The new UI does not change the outlet backend, permissions or souvenir workflow.
+
 ## Record a sale
 
 Use `GET /api/state` while signed in to populate the assigned outlet and checked-in room choices. Send the booking ID for room charges. Use a UUID per sale and keep it on a retry of the same sale.

@@ -1,111 +1,135 @@
 const photos = [
-  { file: "pool.jpg", label: "Pool & garden", alt: "Two guests chatting by a turquoise pool in the garden", position: "center 58%" },
-  { file: "double.jpg", label: "The Double", alt: "A double bed in a timber room overlooking the garden", position: "center 58%" },
-  { file: "map-reception.jpg", label: "Reception", alt: "A receptionist greeting a guest at an open-air lobby desk", position: "center 52%" },
+  { file: "resort", label: "Resort grounds", alt: "An illustrated view of the resort pool framed by tropical gardens", height: 1350 },
+  { file: "reception", label: "Lobby check-in", alt: "A receptionist hands a room key card to an arriving couple", height: 1600 },
+  { file: "pool", label: "Garden pool", alt: "An illustrated view of a woman in a cobalt swimsuit with other guests in the garden pool", height: 1600 },
 ];
+const slideInterval = 8000;
+const number = value => String(value).padStart(2, "0");
+const arrow = `<svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>`;
 
 export function renderResortGallery() {
   return `<div class="resort-gallery" data-resort-gallery role="region" aria-roledescription="carousel" aria-label="Resort photos">
-    <div class="resort-gallery-photos hero-photograph" id="resort-gallery-photos">
-      ${photos.map(({ file, alt, position }, index) => `<img src="assets/${file}" alt="${alt}" style="object-position:${position}" data-gallery-photo data-state="${index === 0 ? "current" : "hidden"}" aria-hidden="${index !== 0}" fetchpriority="${index === 0 ? "high" : "low"}" decoding="async">`).join("")}
+    <div class="scene-photos" id="resort-gallery-photos">
+      ${photos.map(({ file, alt, height }, i) => {
+        const asset = `assets/guest-slides/${file}`;
+        const heightBasedWidth = Math.ceil(2400 / height * 100);
+        return `<picture>
+          <source media="(max-width: 760px)" srcset="${asset}-portrait.jpg">
+          <img src="${asset}-1280.jpg" srcset="${asset}-1280.jpg 1280w, ${asset}-wide.jpg 2400w"
+               sizes="max(100vw, ${heightBasedWidth}svh)" width="2400" height="${height}" alt="${alt}"
+               data-gallery-photo aria-hidden="${i !== 0}" fetchpriority="${i ? "low" : "high"}" decoding="async">
+        </picture>`;
+      }).join("")}
     </div>
-    <div class="resort-gallery-controls">
-      <p class="resort-gallery-caption" data-gallery-caption aria-live="off" aria-atomic="true">${photos[0].label}</p>
-      <div class="resort-gallery-navigation" role="group" aria-label="Slideshow controls">
-        <button type="button" class="resort-gallery-play" data-gallery-play aria-controls="resort-gallery-photos" aria-label="Pause slideshow" hidden>
-          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path class="gallery-pause-icon" d="M5 3v10M11 3v10" fill="none" stroke="currentColor" stroke-width="1.5"/><path class="gallery-play-icon" d="m5 3 8 5-8 5Z" fill="currentColor"/></svg>
-        </button>
-        ${photos.map(({ label }, index) => `<button type="button" class="resort-gallery-dot" data-gallery-dot="${index}" aria-controls="resort-gallery-photos" aria-label="Show photo ${index + 1} of ${photos.length}: ${label}" ${index === 0 ? 'aria-current="true"' : ""} hidden></button>`).join("")}
-      </div>
+    <div class="scene-controls">
+      <span class="sr-only" data-gallery-caption aria-live="off" aria-atomic="true">${photos[0].label}</span>
+      <span class="scene-index" aria-hidden="true"><span>01</span><i></i>${number(photos.length)}</span>
+      <button type="button" data-step="-1" aria-controls="resort-gallery-photos" aria-label="Previous resort photo">${arrow}</button>
+      <button type="button" data-step="1" aria-controls="resort-gallery-photos" aria-label="Next resort photo">${arrow}</button>
     </div>
   </div>`;
 }
 
-export function mountResortGallery(root) {
-  const doc = root.ownerDocument;
-  const view = doc.defaultView;
-  const reducedMotion = view.matchMedia("(prefers-reduced-motion: reduce)");
-  const hoverPointer = view.matchMedia("(hover: hover) and (pointer: fine)");
-  const images = [...root.querySelectorAll("[data-gallery-photo]")];
-  const dots = [...root.querySelectorAll("[data-gallery-dot]")];
-  const play = root.querySelector("[data-gallery-play]");
-  const caption = root.querySelector("[data-gallery-caption]");
+export function mountResortGallery(root, { photo = 0, rotationStopped = false } = {}) {
   const events = new AbortController();
   const options = { signal: events.signal };
+  const images = [...root.querySelectorAll("[data-gallery-photo]")];
+  const scene = root.closest(".arrival-scene");
+  const controls = root.querySelector(".scene-controls");
+  const caption = root.querySelector("[data-gallery-caption]");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let current = 0;
-  let playing = !reducedMotion.matches;
-  let visible = false;
-  let hovered = false;
   let timer;
+  let inView = false;
+  let overControls = false;
+  let focused = scene.contains(document.activeElement);
 
-  function show(index, direction) {
-    if (index === current) return;
-    root.dataset.galleryAnimated = "";
-    root.style.setProperty("--gallery-direction", direction);
-    for (const [i, image] of images.entries()) {
-      image.dataset.state = i === index ? "current" : i === current ? "leaving" : "hidden";
-      image.setAttribute("aria-hidden", String(i !== index));
-      if (i === index) dots[i].setAttribute("aria-current", "true");
-      else dots[i].removeAttribute("aria-current");
-    }
-    current = index;
-    caption.textContent = photos[index].label;
-  }
+  root.toggleAttribute("data-rotation-stopped", rotationStopped);
 
   function schedule() {
-    view.clearTimeout(timer);
-    if (playing && visible && !hovered && !doc.hidden) {
-      timer = view.setTimeout(() => {
-        show((current + 1) % photos.length, 1);
-        schedule();
-      }, 7000);
-    }
+    clearTimeout(timer);
+    if (!root.isConnected || rotationStopped || !inView || overControls || focused || motion.matches || document.hidden) return;
+    timer = setTimeout(() => {
+      advance(1);
+      schedule();
+    }, slideInterval);
   }
 
-  function setPlaying(value) {
-    playing = value;
-    play.dataset.playing = String(value);
-    play.setAttribute("aria-label", value ? "Pause slideshow" : "Play slideshow");
-    caption.setAttribute("aria-live", value ? "off" : "polite");
+  function advance(step) {
+    images[current].setAttribute("aria-hidden", "true");
+    current = (current + step + photos.length) % photos.length;
+    images[current].setAttribute("aria-hidden", "false");
+    root.dataset.currentPhoto = String(current);
+    root.querySelector(".scene-index span").textContent = number(current + 1);
+    root.style.setProperty("--progress", String((current + 1) / photos.length));
+    caption.textContent = `${current + 1} of ${photos.length}, ${photos[current].label}`;
+  }
+  function select(step) {
+    rotationStopped = true;
+    root.setAttribute("data-rotation-stopped", "");
+    clearTimeout(timer);
+    caption.setAttribute("aria-live", "polite");
+    advance(step);
+  }
+  advance(Number.isInteger(photo) && photo >= 0 && photo < photos.length ? photo : 0);
+  const visibility = new IntersectionObserver(([entry]) => {
+    inView = entry.intersectionRatio >= .25;
     schedule();
-  }
-
-  dots.forEach((dot, index) => {
-    dot.hidden = false;
-    dot.addEventListener("click", () => {
-      setPlaying(false);
-      show(index, index > current ? 1 : -1);
-    }, options);
-  });
-  play.hidden = false;
-  play.addEventListener("click", () => setPlaying(!playing), options);
+  }, { threshold: .25 });
+  visibility.observe(scene);
+  motion.addEventListener("change", schedule, options);
+  document.addEventListener("visibilitychange", schedule, options);
+  controls.addEventListener("pointerenter", event => {
+    if (event.pointerType !== "mouse") return;
+    overControls = true;
+    schedule();
+  }, options);
+  controls.addEventListener("pointerleave", event => {
+    if (event.pointerType !== "mouse") return;
+    overControls = false;
+    schedule();
+  }, options);
+  scene.addEventListener("focusin", () => {
+    focused = true;
+    schedule();
+  }, options);
+  scene.addEventListener("focusout", event => {
+    focused = scene.contains(event.relatedTarget);
+    schedule();
+  }, options);
+  root.addEventListener("click", event => {
+    const button = event.target.closest("[data-step]");
+    if (button) select(Number(button.dataset.step));
+  }, options);
   root.addEventListener("keydown", event => {
-    if (!(event.target.matches("[data-gallery-dot]") && ["ArrowLeft", "ArrowRight"].includes(event.key))) return;
-    event.preventDefault();
-    const direction = event.key === "ArrowRight" ? 1 : -1;
-    const index = (Number(event.target.dataset.galleryDot) + direction + photos.length) % photos.length;
-    dots[index].focus();
-    setPlaying(false);
-    show(index, direction);
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      select(event.key === "ArrowRight" ? 1 : -1);
+    }
   }, options);
-  root.addEventListener("focusin", event => {
-    if (event.target.matches("[data-gallery-dot]")) setPlaying(false);
+  let start;
+  scene.addEventListener("touchstart", event => {
+    start = event.touches.length === 1 ? event.touches[0] : null;
+  }, { ...options, passive: true });
+  scene.addEventListener("touchend", event => {
+    if (!start) return;
+    const dx = event.changedTouches[0].clientX - start.clientX;
+    const dy = event.changedTouches[0].clientY - start.clientY;
+    start = null;
+    if (Math.abs(dx) > Math.max(52, 1.5 * Math.abs(dy))) select(dx < 0 ? 1 : -1);
   }, options);
-  root.addEventListener("pointerenter", () => { hovered = hoverPointer.matches; schedule(); }, options);
-  root.addEventListener("pointerleave", () => { hovered = false; schedule(); }, options);
-  doc.addEventListener("visibilitychange", schedule, options);
-  reducedMotion.addEventListener("change", event => {
-    if (event.matches) setPlaying(false);
-  }, options);
-  const observer = new view.IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    schedule();
-  }, { rootMargin: "-80px 0px 0px", threshold: .2 });
-  observer.observe(root);
-  setPlaying(playing);
+
+  const develop = new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) {
+      entry.target.classList.add("in-view");
+      develop.unobserve(entry.target);
+    }
+  }, {threshold: .08});
+  root.closest(".is-entering")?.querySelectorAll(".stay-photo, .experience-card").forEach(element => develop.observe(element));
   return () => {
+    clearTimeout(timer);
     events.abort();
-    observer.disconnect();
-    view.clearTimeout(timer);
+    visibility.disconnect();
+    develop.disconnect();
   };
 }

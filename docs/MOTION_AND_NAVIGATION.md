@@ -19,9 +19,11 @@ Neither library is copied, bundled, fetched from a CDN, or required by this proj
 
 The underline takes 220ms, button transitions 180ms, photo zoom 450ms, and dialog entry 180ms. Hover-only lifts and zoom are limited to precise pointing devices. Keyboard focus is visible without hover, and disabled buttons do not lift.
 
-The opening slideshow moves between three locally bundled photos every seven seconds. Photo transitions take 780ms and combine a short sideways movement with a fade. The timer pauses when the gallery scrolls out of view, the tab is hidden, or the pointer hovers over the gallery. Selecting a dot stops autoplay until the guest presses Play. The left and right arrow keys switch photos while a dot has focus.
+The opening gallery shows three locally bundled photos. Guests choose a photo with the previous/next buttons, Left/Right arrow keys or a horizontal touch swipe. A crossfade and small zoom accompany the change, and the selected photo survives background data refreshes. The initial hero copy and booking dock enter once, with a short stagger. Room and experience photos receive a brief entrance when they first enter view.
 
-`prefers-reduced-motion: reduce` disables animations, transitions, image/card movement, and smooth scrolling. Navigation selects instant scrolling and the photo slideshow starts with autoplay off. These branches and the CSS were inspected. The browser review used its default motion setting.
+`prefers-reduced-motion: reduce` disables the decorative animation, transitions, photo/card movement and smooth scrolling. Both normal and reduced motion were reviewed in the browser.
+
+The mobile guest navigation closes on Escape, outside interaction or route selection. The staff drawer keeps keyboard focus inside while open and restores it to the trigger when dismissed. Native booking date inputs remain labelled, keyboard-accessible and usable with the browser picker.
 
 ## Workspace and resort switching
 
