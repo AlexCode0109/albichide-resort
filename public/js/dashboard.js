@@ -54,9 +54,3 @@ export function mountOverview(root, onSelect) {
   }
   requestAnimationFrame(frame);
 }
-
-export function arrivalTime(eta) {
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(eta)) return "";
-  const [h, minutes] = eta.split(":");
-  return `${Number(h)%12 || 12}:${minutes} ${Number(h)<12?"AM":"PM"}`;
-}

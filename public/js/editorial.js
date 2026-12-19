@@ -1,6 +1,6 @@
 import { money, today, shiftDate, nights } from "./domain.js";
 import { photoSources } from "./photos.js";
-import { renderResortGallery } from "./resort-gallery.js?v=1.9.0";
+import { renderResortGallery } from "./resort-gallery.js?v=2.0.0";
 
 import { experiencesMarkup, galleryMarkup, roomPhotoFile } from "./resort-extras.js";
 
@@ -43,12 +43,12 @@ export const ROOM_STYLES = [
   },
   {
     type: "Company",
-    name: "The Group",
+    name: "The Multi-bed Room",
     image: "company",
     capacity: "Six to twelve guests",
-    layout: "A shared group room with individual beds",
+    layout: "One room with individual beds",
     description:
-      "Individual beds in one shared room keep your group together.",
+      "Sleep up to twelve in one room, with a separate bed for each guest.",
   },
 ];
 
@@ -250,7 +250,7 @@ export function renderResort({
       ${experiencesMarkup({ location, directions })}
       <section class="compact-policies" aria-label="Before you book">
         <details><summary>50% deposit</summary><p>Pay half the cost of your room and bedding. Reception confirms your stay after verifying the deposit.</p></details>
-        <details><summary>Beds & guest limits</summary><p>Singles sleep one, doubles sleep two and group rooms sleep up to twelve. Family rooms sleep four, or five with an extra bed or mattress.</p></details>
+        <details><summary>Beds & guest limits</summary><p>Singles sleep one, doubles sleep two and multi-bed rooms sleep up to twelve. Family rooms sleep four, or five with an extra bed or mattress.</p></details>
         <details><summary>Check-in & your bill</summary><p>Check in at reception with your booking reference. You can review room charges in My stays and settle the balance before you leave.</p></details>
       </section>
     </main>

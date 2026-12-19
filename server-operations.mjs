@@ -3,11 +3,10 @@ import { createReadStream } from "node:fs";
 import { mkdir, readdir, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { backup } from "node:sqlite";
-import * as rules from "./public/js/domain.js";
 import * as work from "./public/js/workflows.js";
 import { DEFAULT_SOUVENIRS } from "./public/js/souvenir-shop.js";
 
-export function openOperations({ db, dataDir, load, transaction, body, json, ownReservation, audit, mail }) {
+export function openOperations({ db, dataDir, load, transaction, body, json, ownReservation, audit }) {
   db.exec(`CREATE TABLE IF NOT EXISTS maintenance_photos(
     ticket_id TEXT PRIMARY KEY, mime TEXT NOT NULL, bytes BLOB NOT NULL
   )`);
@@ -63,21 +62,6 @@ export function openOperations({ db, dataDir, load, transaction, body, json, own
         ({ id: productId, name, price, ...(id === "bar" ? { stock } : {}), available: stock > 0 && status !== "Unavailable" &&
           status !== "Reserved" && status !== "Packed", description, category,
           status: status || (stock > 0 ? "Available" : "Unavailable"), images: images || [] }));
-  }
-
-  function savePreArrival(reservation, input, user) {
-    if (!["Confirmed", "Pending deposit"].includes(reservation.status) || reservation.departure <= rules.today())
-      throw Error("Pre-arrival details are available before check-in.");
-    if (input.confirmed !== true) throw Error("Confirm that the guest details are correct.");
-    reservation.preArrival = {
-      eta: work.boundedText(input.eta, 5, "Arrival time"),
-      notes: work.boundedText(input.notes, 350, "Arrival notes"),
-      submittedAt: new Date().toISOString(),
-      submittedBy: user.id,
-    };
-    if (reservation.preArrival.eta && !/^([01]\d|2[0-3]):[0-5]\d$/.test(reservation.preArrival.eta))
-      throw Error("Enter a valid arrival time.");
-    return { id: reservation.id, preArrival: reservation.preArrival };
   }
 
   function maintenancePhoto(photo) {
@@ -153,10 +137,10 @@ export function openOperations({ db, dataDir, load, transaction, body, json, own
       return true;
     }
 
-    const stayRoute = /^\/api\/reservations\/([^/]+)\/(preview-change|amend|pre-arrival|split)$/.exec(route);
+    const stayRoute = /^\/api\/reservations\/([^/]+)\/(preview-change|amend)$/.exec(route);
     if (stayRoute && method === "POST") {
       const [, id, action] = stayRoute;
-      requireAccess(work.isFrontDesk(user) || (user.role === "Guest" && action === "pre-arrival"));
+      requireAccess(work.isFrontDesk(user));
       const input = await body(req);
       if (action === "preview-change") {
         const state = load();
@@ -165,37 +149,7 @@ export function openOperations({ db, dataDir, load, transaction, body, json, own
       }
       const result = transaction(user, action, state => {
         const stay = ownReservation(state, id, user);
-        if (action === "amend") return work.applyStayChange(state, stay, input);
-        if (action === "pre-arrival") return savePreArrival(stay, input, user);
-        if (stay.status !== "Checked in" || !rules.balance(stay)) throw Error("Split an outstanding in-house bill.");
-        return { id, folioSplit: work.makeFolioSplit(stay, input.people) };
-      });
-      json(res, 200, result);
-      return true;
-    }
-
-    if (route === "/api/groups" && method === "POST") {
-      requireAccess(work.isFrontDesk(user));
-      const input = await body(req);
-      const result = transaction(user, "Created group booking", state => {
-        const group = work.createGroup(state, input, `GRP-${crypto.randomUUID().slice(0, 8).toUpperCase()}`);
-        const account = input.email && db.prepare("SELECT id FROM users WHERE email=? AND role='Guest' AND enabled=1").get(input.email.trim().toLowerCase());
-        for (const stay of group.reservations) stay.userId = account?.id || null;
-        return group;
-      });
-      if (mail) {
-        for (const stay of result.reservations) mail.enqueue(stay, "received");
-      }
-      json(res, 201, result);
-      return true;
-    }
-
-    if (route === "/api/preferences" && method === "PUT") {
-      requireAccess(user.role === "Guest");
-      const input = await body(req);
-      const result = transaction(user, "Updated stay preferences", state => {
-        state.preferences ||= {};
-        return state.preferences[user.id] = { notes: work.boundedText(input.notes, 300, "Stay preferences") };
+        return work.applyStayChange(state, stay, input);
       });
       json(res, 200, result);
       return true;

@@ -1,4 +1,4 @@
-import { ADDONS, CLOSED, addRoomCharge, balance, createReservation, isRoomAvailable, nights, paid, quote, round, today, total } from "./domain.js";
+import { ADDONS, CLOSED, addRoomCharge, isRoomAvailable, nights, paid, quote, round, today, total } from "./domain.js";
 
 export const OUTLETS = {
   bar: { name: "Bar", photo: "map-bar.jpg", department: "Bar" },
@@ -114,30 +114,6 @@ export function applyStayChange(state, reservation, input) {
     if (reservation.status === "Pending deposit" && !paid(reservation)) stampDepositDeadline(reservation);
   }
   return reservation;
-}
-
-export function createGroup(state, input, groupId) {
-  if (!Array.isArray(input.rooms) || input.rooms.length < 2 || input.rooms.length > 6 ||
-      new Set(input.rooms.map(room => room.roomId)).size !== input.rooms.length)
-    throw Error("Choose two to six different rooms.");
-  const draft = { ...state, reservations: [...state.reservations] };
-  const reservations = input.rooms.map(({ roomId, guests }) => {
-    const room = draft.rooms.find(item => item.id === roomId);
-    const addons = room?.type === "Family" && Number(guests) === 5 ? { mattress: 1 } : {};
-    const reservation = stampDepositDeadline(createReservation(draft, { ...input, roomId, guests, addons, recordDeposit: false }));
-    reservation.groupId = groupId;
-    return reservation;
-  });
-  Object.assign(state, { reservations: draft.reservations, nextReservation: draft.nextReservation });
-  return { id: groupId, reservations };
-}
-
-export function splitAmount(amount, people) {
-  if (!Number.isInteger(people) || people < 2 || people > 12) throw Error("Split between two to twelve people.");
-  const cents = Math.round(amount * 100);
-  if (cents < people) throw Error("The balance is too small for that split.");
-  const part = Math.floor(cents / people);
-  return Array.from({ length: people }, (_, index) => (part + (index < cents % people ? 1 : 0)) / 100);
 }
 
 export function outletState(state, id) {
@@ -343,25 +319,4 @@ export function updateSouvenirOrderStatus(state, orderId, status, { automatic = 
   order.status = status;
   order.statusUpdatedAt = new Date().toISOString();
   return order;
-}
-
-export function makeFolioSplit(reservation, people) {
-  const shares = splitAmount(balance(reservation), Number(people));
-  return reservation.folioSplit = { id: crypto.randomUUID(), shares };
-}
-
-export function splitShares(reservation) {
-  const split = reservation.folioSplit;
-  if (!split) return [];
-  const paidShares = new Set(reservation.payments.filter(payment => payment.splitId === split.id).map(payment => payment.splitShare));
-  return split.shares.map((amount, index) => ({ number: index + 1, amount, paid: paidShares.has(index + 1) }));
-}
-
-export function validateSharePayment(reservation, input) {
-  if (!input.splitShare) return null;
-  const share = splitShares(reservation).find(item => item.number === Number(input.splitShare));
-  if (!share || share.paid || reservation.status !== "Checked in" ||
-      input.splitId !== reservation.folioSplit.id || round(Number(input.amount)) !== share.amount || share.amount > balance(reservation))
-    throw Error("That share changed or is already settled. Reopen the bill before recording the payment.");
-  return { splitId: reservation.folioSplit.id, splitShare: share.number };
 }

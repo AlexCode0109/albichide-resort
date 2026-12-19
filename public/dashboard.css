@@ -1,15 +1,15 @@
-/* Share the guest site's paper, ink and button tokens in gallery.css. */
+/* Share the guest site's paper, ink and button tokens in botanical.css. */
 .app-shell {
-  --text:var(--ink); --navy:var(--ink); --teal:var(--button-bg);
+  --text:var(--ink); --navy:var(--ink);
   --muted:color-mix(in srgb,var(--ink) 76%,var(--paper));
-  --line:color-mix(in srgb,var(--copper) 19%,var(--border));
-  --warm:color-mix(in srgb,var(--copper) 9%,var(--surface));
+  --line:color-mix(in srgb,var(--olive) 19%,var(--border));
+  --warm:color-mix(in srgb,var(--olive) 9%,var(--surface));
   --ease:cubic-bezier(.22,1,.36,1);
   font:500 1rem/1.5 var(--sans);font-variant-numeric:tabular-nums;
 }
 .app-shell :is(button,input,table,select,time,strong) {font-variant-numeric:tabular-nums}
 .app-shell .main-content {--button-bg:inherit;--button-text:inherit}
-.app-shell .sidebar .profile .avatar {color:#15372e;background:#e0e8d4}
+.app-shell .sidebar .profile .avatar {color:var(--deep);background:var(--lagoon)}
 .app-shell .main-content :is(.card,.next-step,.btn) {box-shadow:none}
 .app-shell .main-content .btn {border-radius:4px}
 .app-shell .main-content :is(button,a,tbody tr) {
@@ -55,7 +55,7 @@
 .desk-title .icon {width:15px;height:15px}
 .all-stays {margin:14px var(--pad)}
 .desk-tabs {display:grid;grid-template-columns:repeat(3,1fr);position:relative;border-bottom:1px solid var(--line);margin:0 var(--pad)}
-.desk-tabs::after {content:"";position:absolute;bottom:-1px;left:0;width:33.33333%;height:2px;background:var(--copper);transform:translateX(calc(var(--selection)*100%));transition:transform .22s var(--ease)}
+.desk-tabs::after {content:"";position:absolute;bottom:-1px;left:0;width:33.33333%;height:2px;background:var(--olive);transform:translateX(calc(var(--selection)*100%));transition:transform .22s var(--ease)}
 .desk-tabs button,.ledger-row,.room-keys button {font:600 .91rem/1.4 var(--sans);color:var(--ink);background:transparent;border:none;border-radius:4px;cursor:pointer}
 .desk-tabs button {min-height:44px;padding:6px 2px;color:var(--muted)}
 .desk-tabs button span {margin-left:4px;font-size:.85em}
@@ -75,8 +75,8 @@
 .room-keys strong {margin-right:4px}
 .room-keys small {margin-top:6px}
 .room-keys small::before {content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--copper);margin-right:7px}
-.room-keys [data-status=Ready] small::before {background:light-dark(#458065,#94c8a5)}
-.room-keys [data-status=Occupied] small::before {background:light-dark(#44657a,#9ac6d8)}
+.room-keys [data-status=Ready] small::before {background:light-dark(#61621e,#cfce87)}
+.room-keys [data-status=Occupied] small::before {background:light-dark(var(--ocean),var(--lagoon))}
 .room-keys [data-status=Maintenance] small::before {background:light-dark(#994738,#eb9984)}
 .week-content {padding:6px var(--pad) 22px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
 .week-content strong {font-size:1.5rem;overflow-wrap:anywhere}
@@ -141,7 +141,7 @@
 @media(max-width:540px){.room-keys {grid-template-columns:repeat(2,minmax(0,1fr))}}
 .app-shell .quick-menu > div {box-shadow:none;border-color:var(--line)}
 .app-shell .sidebar .nav-link,.app-shell .sidebar .nav-link .icon {transition-timing-function:var(--ease)}
-.app-shell .sidebar .nav-link:hover {color:#fcf9ee;background:#36594b}
+.app-shell .sidebar .nav-link:hover {color:var(--sand);background:var(--ocean)}
 .app-shell .main-content .room-keys [data-status=Occupied] {background:var(--surface-soft)}
 .app-shell .main-content .room-keys [data-status=Maintenance] {background:var(--warm)}
 .app-shell .main-content .room-keys button:hover {border-color:var(--copper)}

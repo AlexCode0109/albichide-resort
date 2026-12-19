@@ -22,7 +22,7 @@ html.theme-changing *::after { transition:none !important }
 .app-shell .topbar .quick-menu .profile-trigger {display:flex;align-items:center;justify-content:center;width:55px;height:40px;border-radius:24px;background:var(--teal);color:var(--surface)}
 #to-top {
   position:fixed;right:clamp(12px,2vw,28px);bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;
-  width:46px;height:46px;display:grid;place-items:center;background:#233e5c;color:white;
+  width:46px;height:46px;display:grid;place-items:center;background:var(--deep);color:white;
   border:1px solid #ffffff94;box-shadow:0 4px 14px #14263036;border-radius:50%
 }
 #to-top[hidden] {display:none}
@@ -36,11 +36,11 @@ details {box-sizing:border-box}
 @media (hover:hover) and (pointer:fine) {
   :is(button:enabled,a[href],summary,[role=button],select:enabled,input[type=checkbox]):not([aria-disabled=true]),
   :is(button:enabled,summary,a[href]) :is(img,svg,span) {
-    cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='26' viewBox='0 0 24 26'%3E%3Cpath d='M2 2L21 14L13 15L9 23Z' fill='%231b4054' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3Ccircle cx='17' cy='20' r='3' fill='%23f5b75f' stroke='%231b4054'/%3E%3C/svg%3E") 2 2,pointer;
+    cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='26' viewBox='0 0 24 26'%3E%3Cpath d='M2 2L21 14L13 15L9 23Z' fill='%23023657' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3Ccircle cx='17' cy='20' r='3' fill='%238DBAB7' stroke='%23023657'/%3E%3C/svg%3E") 2 2,pointer;
   }
   .experience-card:hover .experience-photo {box-shadow:0 12px 24px #14253130}
-  .app-shell .sidebar .nav-link:hover {background:#ffffff21;color:#fcf9ee}
-  #to-top:hover {background:#305f93}
+  .app-shell .sidebar .nav-link:hover {background:#ffffff21;color:var(--sand)}
+  #to-top:hover {background:var(--ocean)}
 }
 @media (prefers-reduced-motion:no-preference) {
   html {scroll-behavior:smooth}
@@ -62,12 +62,12 @@ details {box-sizing:border-box}
 
 /* Staff workspace. Text labels carry the same information as the accents. */
 html .app-shell:has(.main-content) {background:var(--paper);color:var(--ink)}
-html[data-theme] .app-shell .sidebar {background:#15372e}
+html[data-theme] .app-shell .sidebar {background:var(--deep)}
 .app-shell .sidebar .nav-label {color:#d8dcd1;font-size:.71rem}
-.app-shell .sidebar .nav-link {min-height:42px;color:#f8f3e9;font-size:.92rem}
-.app-shell .sidebar .nav-link.active {background:#36594b;color:#fcf9ee}
-.app-shell .sidebar .nav-link.active::before {background:#d4af62}
-.app-shell .sidebar .nav-count {color:#ffe1af}
+.app-shell .sidebar .nav-link {min-height:42px;color:var(--sand);font-size:.92rem}
+.app-shell .sidebar .nav-link.active {background:var(--ocean);color:var(--sand)}
+.app-shell .sidebar .nav-link.active::before {background:var(--lagoon)}
+.app-shell .sidebar .nav-count {color:var(--sand)}
 html .app-shell .topbar {position:sticky;top:0;z-index:40;background:var(--surface);border-bottom:1px solid var(--border)}
 .app-shell .main-content .card {background:var(--surface);border:1px solid var(--border);border-radius:7px}
 .app-shell .main-content .card-heading h3 {font:700 1.13rem/1.35 var(--sans);color:var(--ink)}

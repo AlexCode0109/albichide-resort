@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {overview, greeting, arrivalTime} from "../public/js/dashboard.js";
+import {overview, greeting} from "../public/js/dashboard.js";
 
 const day = "2026-12-19";
 const state = {
@@ -30,10 +30,6 @@ test("no rooms and no bookings yield an unknown occupancy and empty activity",()
   assert.equal(data.amount,0);
   assert.equal(data.lists.flat().length,0);
 });
-test("greeting uses Manila time and arrival estimates require a valid time",()=>{
+test("greeting uses Manila time",()=>{
   assert.equal(greeting("Alex Cruz",new Date("2026-12-19T04:00:00Z")),"Good afternoon, Alex");
-  assert.equal(arrivalTime("15:30"),"3:30 PM");
-  assert.equal(arrivalTime("00:00"),"12:00 AM");
-  assert.equal(arrivalTime(undefined),"");
-  assert.equal(arrivalTime("26:10"),"");
 });

@@ -55,7 +55,7 @@
   height: 36px;
   border: 1px solid rgba(255,255,255,.7);
   border-radius: 50%;
-  background: rgba(20,30,25,.75);
+  background: var(--deep);
   color: #fff;
   cursor: pointer;
   font-size: 1.25rem;
@@ -70,12 +70,16 @@
   border: 1px solid var(--border);
 }
 .product-status.available {
-  color: #2d6a4f;
+  color: var(--teal);
   background: rgba(45,106,79,.08);
 }
 .product-status.unavailable {
   color: #8a4b38;
   background: rgba(138,75,56,.08);
+}
+[data-theme="dark"] .product-status.unavailable {
+  color: #ffc5b2;
+  background: #523334;
 }
 .public-product-actions {
   display: flex;
@@ -171,7 +175,7 @@
 .public-product .public-product-gallery { padding: 0; }
 .public-product .public-product-gallery img { aspect-ratio: 5 / 4; min-height: 108px; }
 .gallery-controls span {
-  background: #16372ee8;
+  background: var(--deep);
   padding: 4px 8px;
   border-radius: 4px;
 }

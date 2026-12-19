@@ -410,12 +410,12 @@ svg {
   font-size: 0.65rem;
 }
 .avatar.aqua {
-  background: #e6f4f3;
-  color: #4b908c;
+  background: var(--lagoon);
+  color: var(--deep);
 }
 .avatar.sand {
-  background: #f4eee6;
-  color: #a68c6f;
+  background: var(--sand);
+  color: var(--deep);
 }
 .main-shell {
   margin-left: 245px;
@@ -662,12 +662,12 @@ svg {
   margin-top: 4px;
 }
 .subtle-tag {
-  background: #f5f8fb;
-  border: 1px solid #e8eef3;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 4px 8px;
   font-size: 0.67rem;
-  color: #7c8f9c;
+  color: var(--ink);
 }
 .chart-total {
   font-size: 1.6rem;
@@ -934,7 +934,7 @@ td small {
   color: #6c9cb0;
 }
 .notice strong {
-  color: #55768b;
+  color: var(--ink);
   font-weight: 600;
   margin-right: 7px;
 }
@@ -1230,7 +1230,7 @@ label {
 label small {
   display: block;
   font-size: 0.69rem;
-  color: #90a1ad;
+  color: var(--muted);
   font-weight: 400;
   margin-top: 5px;
 }
@@ -1272,7 +1272,7 @@ textarea {
 }
 .form-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 18px;
 }
 .full-span {
@@ -1377,17 +1377,17 @@ dialog::backdrop {
   gap: 12px;
   font-size: 0.73rem;
   padding: 10px 0;
-  color: #7a909e;
+  color: var(--muted);
 }
 .quote-line > strong {
-  color: #42667b;
+  color: var(--ink);
   font-weight: 600;
   white-space: nowrap;
 }
 .quote-total {
   border-top: 1px solid #dce9ef;
   margin-top: 8px;
-  color: #496d80;
+  color: var(--ink);
 }
 .deposit-box {
   background: #e0f0f4;
@@ -1555,7 +1555,7 @@ dialog::backdrop {
 .empty {
   padding: 45px 20px;
   text-align: center;
-  color: #8fa4b2;
+  color: var(--muted);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1569,7 +1569,7 @@ dialog::backdrop {
 }
 .empty strong {
   font-size: 0.9rem;
-  color: #68889b;
+  color: var(--ink);
   font-weight: 500;
 }
 .empty span {

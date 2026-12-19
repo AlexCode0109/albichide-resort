@@ -1,6 +1,6 @@
 {
   "name": "albichide-resort",
-  "version": "1.9.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "Pool resort management with guest, employee and administrator accounts",

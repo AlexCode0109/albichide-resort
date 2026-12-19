@@ -12,7 +12,7 @@ export const MAP_PLACES = [
   { id: "single", name: "Single", sub: "101–102", x: 70, y: 70, w: 145, d: 79, h: 26, room: "single", detail: "One single bed for one guest." },
   { id: "double", name: "Double", sub: "201–204", x: 70, y: 203, w: 158, d: 83, h: 28, room: "double", detail: "One double bed for up to two guests." },
   { id: "family", name: "Family", sub: "301–303", x: 70, y: 338, w: 158, d: 89, h: 29, room: "family", detail: "Two double beds sleep four. Add an extra mattress or bed for a fifth guest." },
-  { id: "group", name: "Group", sub: "401–403", x: 70, y: 480, w: 182, d: 89, h: 35, room: "company", detail: "Shared rooms with individual beds for up to twelve guests." },
+  { id: "group", name: "Multi-bed", sub: "401–403", x: 70, y: 480, w: 182, d: 89, h: 35, room: "company", detail: "Shared rooms with individual beds for up to twelve guests." },
 ];
 
 const MAP_WIDTH = 980;

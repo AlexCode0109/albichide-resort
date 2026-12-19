@@ -129,13 +129,15 @@ function transaction(user, action, fn) {
     throw error;
   }
 }
+// Keep older SQLite backups intact without exposing retired metadata to clients.
+const retiredFields = new Set(["preferences","returningPreferences","preArrival","groupId","folioSplit","splitId","splitShare"]);
 function json(res, status, body) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
   });
-  res.end(JSON.stringify(body));
+  res.end(JSON.stringify(body, (key,value) => retiredFields.has(key) ? undefined : value));
 }
 async function body(req, limit = 20000) {
   if (!String(req.headers["content-type"] || "").startsWith("application/json"))
@@ -234,7 +236,6 @@ function visibleState(user) {
   const state = load();
   operations.seedOutlets(state);
   if (user.role === "Guest") {
-    const preference = state.preferences?.[user.id] || {};
     const outlets = Object.fromEntries(Object.keys(work.OUTLETS).map(id => [id, operations.visibleProducts(state, id)]));
     const souvenirOrders = (state.outlets?.souvenir?.orders || []).filter(order => order.userId === user.id)
       .map(order => ({ ...order }));
@@ -244,7 +245,7 @@ function visibleState(user) {
       ids.has(p.reservationId),
     );
     const { rooms, settings, reservations, paymentRequests } = state;
-    return { rooms, settings, reservations, paymentRequests, preference, catalogues: outlets, barOrders: state.outlets.bar.orders.filter(o => o.userId === user.id).slice(-10), souvenirOrders, diningReservations: visibleDiningReservations(state, user) };
+    return { rooms, settings, reservations, paymentRequests, catalogues: outlets, barOrders: state.outlets.bar.orders.filter(o => o.userId === user.id).slice(-10), souvenirOrders, diningReservations: visibleDiningReservations(state, user) };
   }
   if (!work.isFrontDesk(user)) {
     const accepted = Object.keys(work.OUTLETS).filter(id => work.canRunOutlet(user, id));
@@ -255,18 +256,13 @@ function visibleState(user) {
       maintenance: work.isHousekeeping(user) ? state.maintenance || [] : [],
       diningReservations: visibleDiningReservations(state, user) };
   }
-  for (const stay of state.reservations) {
-    if (!rules.CLOSED.includes(stay.status) && state.preferences?.[stay.userId]?.notes)
-      stay.returningPreferences = state.preferences[stay.userId].notes;
-  }
   state.outlets = Object.fromEntries(Object.entries(state.outlets).filter(([id]) => work.canRunOutlet(user, id)));
-  delete state.preferences;
   state.diningReservations = visibleDiningReservations(state, user);
   return state;
 }
 
 const mail = openMail({ db, hashToken, hashPassword, passwordCheck, load, audit });
-const operations = openOperations({ db, dataDir, load, transaction, body, json, ownReservation, audit, mail });
+const operations = openOperations({ db, dataDir, load, transaction, body, json, ownReservation, audit });
 const handleDining = openDining({ load, transaction, body, json });
 if (production) operations.scheduleBackups();
 
@@ -650,7 +646,8 @@ const server = http.createServer(async (req, res) => {
               throw Error(
                 "Review the pending payment request first to avoid recording it twice.",
               );
-            const share = work.validateSharePayment(r, input);
+            if ("splitShare" in input || "splitId" in input)
+              throw Error("This payment form is outdated. Reopen the bill to record a payment.");
             const receipt = rules.recordPayment(
               state,
               id,
@@ -659,7 +656,6 @@ const server = http.createServer(async (req, res) => {
               input.reference || "",
             );
             if (input.requestId) receipt.requestId = input.requestId;
-            if (share) Object.assign(receipt, share);
             if (r.status === "Confirmed") mail.enqueue(r, "confirmed");
             return receipt;
           }

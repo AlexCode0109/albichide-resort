@@ -4,24 +4,6 @@
   --mast: clamp(80px, 10svh, 104px);
   --dock-space: clamp(134px, 17svh, 174px);
 }
-.editorial-site, .app-shell, .resort-wait, .connection-error {
-  --paper: #f0ebe0;
-  --surface: #f8f3e9;
-  --surface-soft: #e9e8dc;
-  --ink: #183e35;
-  --border: #d8dcd1;
-  --button-bg: #14473c;
-  --button-text: #fffef6;
-}
-[data-theme="dark"] :is(.editorial-site,.app-shell,.resort-wait,.connection-error) {
-  --paper: #10241f;
-  --surface: #1a332b;
-  --surface-soft: #213b32;
-  --ink: #fcf9ee;
-  --border: #405b50;
-  --button-bg: #e0e8d4;
-  --button-text: #15372e;
-}
 .editorial-site .btn.primary:hover {
   background: color-mix(in srgb,var(--button-bg) 86%,var(--button-text));
   border-color: transparent;
@@ -124,7 +106,7 @@
   display: flex;
   align-items: center;
   color: #fffef8;
-  background: #26453c;
+  background: var(--deep);
   padding: var(--mast) var(--edge) var(--dock-space);
 }
 .resort-gallery, .scene-photos, .scene-photos picture, .scene-photos img, .scene-photos::after { position: absolute; inset: 0; }
@@ -139,8 +121,8 @@
 .scene-photos::after {
   content: "";
   background:
-    linear-gradient(90deg, #081f19ad, #0a231d59 35%, transparent 68%),
-    linear-gradient(180deg, #0b211e8c, #13251b0a 33%, transparent 60%, #081e1878 88%, #091c1663);
+    linear-gradient(90deg, #021e35c9, #03293f72 35%, transparent 68%),
+    linear-gradient(180deg, #031d36ba, #02365712 33%, transparent 60%, #021f3580 88%, #05203972);
 }
 .arrival-copy { position: relative; padding-bottom: 1.5vh; }
 .arrival-kicker {
@@ -151,9 +133,9 @@
   letter-spacing: .21em;
   margin: 0 0 clamp(19px, 3vh, 36px);
 }
-.arrival-kicker::before { content: ""; width: 42px; height: 1px; background: #e8d8a9; }
+.arrival-kicker::before { content: ""; width: 42px; height: 1px; background: var(--lagoon); }
 .arrival-kicker span { display: inline-flex; gap: 14px; align-items: center; }
-.arrival-kicker span::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: #e8d8a9; }
+.arrival-kicker span::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--lagoon); }
 .arrival-copy h1 {
   font: 400 clamp(5rem,min(8.9vw,15svh),10rem)/.91 var(--serif);
   letter-spacing: -.047em;
@@ -188,11 +170,11 @@
   gap: 12px;
 }
 .scene-controls button:first-of-type svg { transform: rotate(180deg); }
-.scene-controls button:hover, .explore-stays:hover svg { color: #193c32; background: #fffef8; }
+.scene-controls button:hover, .explore-stays:hover svg { color: var(--deep); background: #fffef8; }
 
 .scene-index { display: flex; align-items: center; gap: 14px; margin-right: 14px; font: 600 .84rem var(--sans); font-variant-numeric: tabular-nums; }
 .scene-index i { overflow:hidden; width: 90px; height: 2px; background: #ffffff57; }
-.scene-progress { display: block; height: 100%; background: #f4d599; transform-origin: left; transform: translateX(-100%); }
+.scene-progress { display: block; height: 100%; background: var(--sand); transform-origin: left; transform: translateX(-100%); }
 
 /* Native controls remain focusable and keep the platform date picker. */
 .stay-planner { margin-top: calc(-1 * var(--dock-space)); position: relative; display: flow-root; }
@@ -293,7 +275,7 @@
 .compact-resort .visit-note { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--border); }
 .compact-resort .compact-policies { margin: 44px var(--edge); gap: 4vw; }
 .compact-policies summary { padding-block: 16px; font-size: .98rem; }
-.editorial-site .compact-footer { padding: 32px var(--edge); background: #173c33; color: #fffdf3; }
+.editorial-site .compact-footer { padding: 32px var(--edge); background: var(--deep); color: #fffdf3; }
 
 @media (min-width: 1021px) and (max-width: 1360px) {
   .editorial-site .resort-header:has(.guest-access span) { gap: 12px; }
@@ -356,7 +338,7 @@
   .resort-menu { margin-right: -8px; }
   .arrival-scene { height: max(700px,100svh); align-items: start; padding-top: calc(var(--mast) + clamp(36px,7svh,76px)); }
   .scene-photos::after {
-    background: linear-gradient(180deg,#061f1c96,#0c251c42 37%,transparent 56%,#071e185e 76%,#071e18a6),linear-gradient(90deg,#0a211935,transparent 90%);
+    background: linear-gradient(180deg,#011b38ba,#04213872 37%,transparent 56%,#02244277 76%,#031f39aa),linear-gradient(90deg,#0a211935,transparent 90%);
   }
   .arrival-copy h1 { font-size: clamp(3.5rem,min(16.5vw,9svh),5.5rem); line-height: .93; margin-bottom: 0; }
   .arrival-copy { position: static; }
@@ -464,7 +446,7 @@ dialog.restaurant-dialog { width: min(1040px, calc(100vw - 28px)); }
   left: 8px;
   max-width: calc(100% - 16px);
   border-radius: 4px;
-  background: #173c33;
+  background: var(--deep);
   color: #fffdf3;
   font-size: .72rem;
   font-weight: 700;

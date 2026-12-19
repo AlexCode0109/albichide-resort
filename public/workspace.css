@@ -1,19 +1,8 @@
 /* Staff navigation and shared account screens. */
-html:not([data-theme=dark]) .auth-layout {
-  --paper: #f0ebe0;
-  --surface: #f8f3e9;
-  --surface-soft: #e9e8dc;
-  --ink: #263b31;
-  --text: var(--ink);
-  --navy: var(--ink);
-  --teal: #285946;
-  --muted: #535e54;
-  --border: #d6cfc0;
-}
 .app-shell:has(.operations-view) { background: var(--paper); }
 .app-shell .sidebar {
   padding: 22px 15px 0;
-  background: #153d34;
+  background: var(--deep);
   border: none;
   scrollbar-width: thin;
   scrollbar-color: #ffffff44 transparent;
@@ -26,12 +15,12 @@ html:not([data-theme=dark]) .auth-layout {
 }
 .sidebar .brand { padding: 4px 5px 20px; border-bottom: 1px solid #ffffff29; margin-bottom: 20px; }
 .sidebar .brand small, .auth-image .brand small { font: 600 .52rem/1.5 var(--sans); letter-spacing: .29em; margin-top: 5px; }
-.sidebar .resort-crest { width: 39px; color: #e6d4a4; }
+.sidebar .resort-crest { width: 39px; color: var(--lagoon); }
 .sidebar .nav-label { margin: 0 10px 11px; text-transform: uppercase; font-size: .63rem; letter-spacing: .13em; }
 .sidebar nav { gap: 3px; }
 .sidebar .nav-link { position: relative; border-radius: 6px; padding: 9px 12px; gap: 13px; min-height: 41px; font-size: .86rem; }
 .app-shell .sidebar .nav-link.active { background: #f5f3e714; color: #fffdf4; box-shadow: none; }
-.sidebar .nav-link.active::before { content: ""; position: absolute; left: 0; width: 3px; height: 21px; background: #e1c18e; border-radius: 2px; }
+.sidebar .nav-link.active::before { content: ""; position: absolute; left: 0; width: 3px; height: 21px; background: var(--sand); border-radius: 2px; }
 .app-shell .nav-count { background: #ffffff1f; color: #fff; }
 .workspace-nav-group + .workspace-nav-group { margin-top: 19px; padding-top: 16px; border-top: 1px solid #ffffff29; }
 .sidebar .workspace-nav-group { flex-shrink: 0; }
@@ -40,24 +29,18 @@ html:not([data-theme=dark]) .auth-layout {
 .sidebar-bottom { padding-top: 20px; }
 .sidebar .profile { margin-inline: -15px; width: calc(100% + 30px); padding: 15px 21px; border-color: #ffffff26; }
 .sidebar .profile:hover { background: #ffffff10; }
-.sidebar :focus-visible { outline-color: #ead4a1; }
+.sidebar :focus-visible { outline-color: var(--lagoon); }
 .close-menu, .menu-backdrop { display: none; }
 .app-shell .topbar { height: 68px; background: var(--surface); padding-inline: clamp(18px,2.7vw,40px); }
 .breadcrumb { color: var(--muted); }
 .topbar-right > .btn { min-height: 40px; border: 0; padding: 8px; }
 .topbar-right .workspace-resort-link { border-color: currentColor; }
-.app-shell .topbar-right .avatar { background: #19493d; color: #fffdf6; }
+.app-shell .topbar-right .avatar { background: var(--deep); color: #fffdf6; }
 .app-shell .topbar .profile-trigger { display: none; }
 .app-shell .breadcrumb strong { font-weight: 700; color: var(--ink); }
 .operations-view, .auth-layout, dialog:has(#booking-form, .folio-top, #payment-form) {
-  --button-bg: #16493d;
-  --button-text: #fffef7;
   --radius: 7px;
   font-variant-numeric: tabular-nums;
-}
-[data-theme=dark] :is(.operations-view,.auth-layout,dialog:has(#booking-form, .folio-top, #payment-form)) {
-  --button-bg: #dfebd7;
-  --button-text: #132e26;
 }
 :is(.operations-view,.auth-layout,dialog:has(#booking-form, .folio-top, #payment-form)) .btn.primary:hover {
   color: var(--button-text);
@@ -166,7 +149,7 @@ html:not([data-theme=dark]) .auth-layout {
 .operations-view .room-card { overflow: hidden; }
 .operations-view .room-card h3 { font: 500 2rem/1.05 var(--serif); }
 .operations-view .room-card .eyebrow { font-size: .68rem; margin-bottom: 6px; }
-.operations-view .room-card .room-number { background: #163b33; color: white; }
+.operations-view .room-card .room-number { background: var(--deep); color: white; }
 .operations-view .room-card .photo-label { display: none; }
 .operations-view .room-card .room-bottom .btn { min-height: 42px; color: var(--button-text); background: var(--button-bg); }
 .operations-view .next-step { border: 0; border-radius: 9px; background: var(--surface-soft); }
@@ -183,7 +166,7 @@ html:not([data-theme=dark]) .auth-layout {
   min-height: 100svh;
 }
 .auth-layout .auth-image {
-  background: #2c392f;
+  background: var(--deep);
   border-radius: 5px;
   overflow: hidden;
   padding: clamp(24px,3.1vw,56px);
@@ -198,7 +181,7 @@ html:not([data-theme=dark]) .auth-layout {
 }
 .auth-layout .auth-image::before {
   z-index: 1;
-  background: linear-gradient(180deg,#162421b3,transparent 34%);
+  background: linear-gradient(180deg,#03233bd1,transparent 34%);
 }
 .auth-layout .auth-image .brand {
   display: flex;
@@ -210,7 +193,7 @@ html:not([data-theme=dark]) .auth-layout {
   color: #fff9ed;
 }
 .auth-layout .auth-image .brand small { color: inherit; }
-.auth-image .resort-crest { width: clamp(34px,3.5vw,47px); color: #f0d6a7; flex: 0 0 auto; }
+.auth-image .resort-crest { width: clamp(34px,3.5vw,47px); color: var(--sand); flex: 0 0 auto; }
 .auth-layout .auth-panel {
   display: grid;
   align-items: stretch;
@@ -366,7 +349,7 @@ html:not([data-theme=dark]) .auth-layout {
 @media (max-width: 760px) {
   .app-shell .sidebar { visibility: hidden; z-index: 52; padding: 18px 15px 0; width: min(290px,90vw); transition: transform .22s ease-out, visibility .22s; }
   .app-shell .sidebar.mobile-open { visibility: visible; }
-  .sidebar.mobile-open + .menu-backdrop { position: fixed; inset: 0; z-index: 51; background: #081e1875; display: block; }
+  .sidebar.mobile-open + .menu-backdrop { position: fixed; inset: 0; z-index: 51; background: #06233775; display: block; }
   body:has(.mobile-open) { overflow: hidden; }
   .close-menu { display: grid; place-items: center; width: 44px; height: 44px; color: inherit; position: absolute; top: 16px; right: 10px; border: none; background: transparent; }
   .app-shell .topbar { height: 60px; padding-inline: 16px; gap: 8px; }
@@ -441,7 +424,16 @@ html:not([data-theme=dark]) .auth-layout {
   font-weight: 600;
 }
 .quote-photo { width: 100%; height: clamp(98px,14vh,150px); object-fit: cover; margin-bottom: 18px; border-radius: 5px; }
-#booking-summary .deposit-box { background: #16493d; color: #fff; }
+#booking-summary .deposit-box {
+  display: block;
+  color: var(--button-text);
+  background: var(--button-bg);
+  overflow-wrap: anywhere;
+}
+#booking-summary .deposit-box > strong {
+  font-size: clamp(1.4rem, 4vw, 1.85rem);
+  font-variant-numeric: tabular-nums;
+}
 #booking-summary .deposit-box :is(span,strong,small) { color: inherit; }
 :is(.operations-view,.guest-account-main) .table-scroll { position: relative; }
 .operations-view .report-filter {
@@ -455,7 +447,7 @@ html:not([data-theme=dark]) .auth-layout {
 .operations-view .report-filter .btn { font-size: .8rem; white-space: normal; min-height: 44px; }
 .operations-view .report-filter .form-error:not([hidden]) { grid-column: 1/-1; }
 body:has(.operations-view,.editorial-site,.auth-layout) .toast {
-  background: #16483d;
+  background: var(--deep);
   color: #fffef7;
   width: max-content;
   max-width: min(420px, calc(100% - 32px));

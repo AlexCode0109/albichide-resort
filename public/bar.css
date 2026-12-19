@@ -1,9 +1,9 @@
-/* Coastline's green and sand menu, scoped to the resort dialog. */
+/* Coastline menu, scoped to the resort dialog. */
 #modal.bar-dialog {width:min(1050px,calc(100vw - 24px))}
-.bar-shop {--bar-green:#1d6257;--bar-sand:#f7f5ef;color:var(--ink)}
+.bar-shop {--bar-active:var(--ocean);--bar-sand:var(--sand);color:var(--ink)}
 .bar-shop [hidden] {display:none}
 .bar-hero {display:flex;align-items:end;min-height:185px;padding:clamp(16px,3vw,32px);
-  background:linear-gradient(90deg,#09251feb,#09251f48),url("assets/map-bar.jpg") center 52%/cover;
+  background:linear-gradient(90deg,#03283fea,#03283f58),url("assets/map-bar.jpg") center 52%/cover;
   border-radius:10px;color:var(--bar-sand)}
 .bar-hero h3 {font:normal clamp(1.8rem,4vw,3rem)/1.05 var(--serif,serif);color:inherit;margin:0}
 .bar-hero p {margin:8px 0 0;color:inherit}
@@ -12,7 +12,7 @@
 .bar-filters,.bar-step,.bar-dock,.bar-lines>div,.bar-queue article,.bar-history {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bar-filters button,.bar-step button {background:transparent;color:var(--ink);border:1px solid var(--border);border-radius:24px;
  padding:8px 14px;font:inherit;font-size:.88rem;min-height:42px;cursor:pointer}
-.bar-filters button[aria-pressed=true],.bar-step button:hover {background:var(--bar-green);color:white}
+.bar-filters button[aria-pressed=true],.bar-step button:hover {background:var(--bar-active);color:#fff9f2}
 .bar-step {justify-content:space-between;margin-top:10px}
 .bar-step button {width:44px;height:44px;padding:0;font-size:1.25rem}
 .bar-step button:disabled {opacity:.45;cursor:default}

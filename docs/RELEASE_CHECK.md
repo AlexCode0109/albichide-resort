@@ -1,13 +1,13 @@
-# Albichide v1.9.0 release verification
+# Albichide v2.0.0 release verification
 
 | Area | Verified |
 | --- | --- |
-| GitHub baseline | Dashboard changes build on v1.8.9 at 8ef6cae. |
+| GitHub baseline | Release changes build on v1.9.0 at 67bc1db. |
 | Archive and source | Package, browser entry point and server report the same version. Release manifest checks the SHA-256 hashes. The ZIP excludes accounts, database files, build caches and environment credentials. |
-| Automated checks | 132 passing checks include password recovery for all account types, availability, capacity, pricing, permissions, deposit expiry, overlaps, group atomicity, stock deductions, sale reversals, receipts and folio splits. |
+| Automated checks | 130 passing checks include password recovery for all account types, availability, capacity, pricing, permissions, deposit expiry, overlaps, stock deductions, sale reversals and receipts. |
 | UI checks | Chromium with simulated touch and desktop input. Checked header positioning, account menus, experience photo destinations, sign-in feedback, reduced motion, room management and front desk links. |
 | Production settings, local | Fresh owner setup rejects attempts without the setup code. Guests remain scoped to their own stays, and outlet/housekeeping accounts see their own tools. |
-| Full stay, local | Guest booking, pre-arrival, staff price preview, verified deposit, check-in, shop charge, sale retry/reversal, split payments, checkout and maintenance photo ran against SQLite. |
+| Full stay, local | Guest booking, staff price preview, verified deposit, check-in, shop charge, sale retry/reversal, balance settlement, checkout and maintenance photo ran against SQLite. |
 | Restart and restore, local | Booking, stock and room condition survived server restart and restoration into an unused data folder. Another restore refused to overwrite the folder. Restored accounts signed in again. |
 | Guest browser | The sign-in screen exposes Show password and Forgot password. Reset forms validate password confirmation and return to sign-in. The carousel rotates on desktop and phone, resumes after a manual click, and respects reduced motion. Available room choices show their cooling category in both guest and reception booking. |
 | Dining reservations | Guest sign-in handoff, request, restaurant staff confirmation, live status and cancellation verified on phone and desktop. API checks cover duplicate requests, overlapping assignments, permissions, expiry, and persistence after restart. |

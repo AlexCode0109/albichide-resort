@@ -1,4 +1,4 @@
-# Albichide Resort v1.9.0 · UI refresh
+# Albichide Resort v2.0.0 · UI refresh
 
 Albichide manages a pool resort with a public website, a guest account area, and a staff workspace. Four room types, a shared SQLite database, and light and dark themes ship with the project. The initial room catalogue has 12 rooms. Review their prices before accepting bookings.
 
@@ -15,8 +15,8 @@ Open http://localhost:3000. On a fresh local database, the first account becomes
 | Account | Access |
 | --- | --- |
 | Visitor | Rooms and their photos, illustrative resort map, pool and dining, and the Souvenir Shop catalogue |
-| Guest | Own bookings, payment references, bills and receipts, arrival details and preferences |
-| Front desk | Reservations and group bookings, calendar, deposits, room moves, check-in, split bills and checkout |
+| Guest | Own bookings, payment references, bills and receipts |
+| Front desk | Reservations, calendar, deposits, room moves, check-in and checkout |
 | Housekeeping | Room readiness and cleaning priority, maintenance tickets and their photos |
 | Outlet cashier | Assigned outlet's products, shared stock, cash sales and verified room charges |
 | General employee | Front desk, housekeeping and all three outlets |
@@ -36,10 +36,8 @@ Guests can request a table and follow its status in **My table bookings**. Resta
 - The reservation deposit is **50% of room nights plus bedding booked with the stay**. An unpaid hold expires after 24 hours. A verified partial payment or an outstanding reference under review keeps the room held.
 - Guests submit GCash or bank-transfer references. Staff verify funds received and can record cash or card-terminal payments. The website does not collect card details or initiate payment transfers.
 - Staff can preview a new room, dates, price and balance before saving changes. The server rechecks availability on save. An in-house move uses the agreed nightly rate and needs a ready destination.
-- Staff can book two to six rooms together, each with its own bill. An outstanding in-house bill can be split evenly, including centavo rounding and separate payment receipts.
 - Check-in requires a confirmed booking, the deposit, a valid stay date and a ready room. Checkout requires a zero balance and sends the room to housekeeping.
 - Outlet cash sales and room charges deduct shared stock. Eligible reversals restore stock and remove their linked room charge or record a cash reversal.
-- Before arrival, guests can confirm their details, save an estimated arrival time and leave a note. Reception completes check-in in person.
 - Stay dates and reports use Philippine time.
 
 ## Reports and receipts

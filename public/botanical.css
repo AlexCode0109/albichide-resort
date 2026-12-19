@@ -1,36 +1,40 @@
-/* Albichide: warm ivory, forest and sage, with restrained brass accents. */
+/* Coastal palette shared by the public site, account forms, dialogs and workspace. */
 :root {
-  --paper: #faf9f6;
-  --surface: #ffffff;
-  --surface-soft: #e9efea;
-  --ink: #2f483e;
-  --navy: #2f483e;
-  --teal: #2f483e;
-  --muted: #596b61;
-  --border: #d6dfd7;
-  --copper: #8b6528;
+  --olive: #85843C;
+  --sand: #F9EDE0;
+  --lagoon: #8DBAB7;
+  --ocean: #296F8C;
+  --deep: #023657;
+  --paper: var(--sand);
+  --surface: #fff9f2;
+  --surface-soft: #e0eeeb;
+  --ink: var(--deep);
+  --navy: var(--ink);
+  --teal: var(--ocean);
+  --muted: #405e6b;
+  --border: #b7cac9;
+  --copper: #636224;
   --canvas: var(--paper);
   --text: var(--ink);
-  --button-bg: #b68938;
-  --button-text: #14241e;
-  --radius: 10px;
+  --button-bg: var(--deep);
+  --button-text: var(--sand);
+  --radius: 7px;
 }
 html[data-theme="dark"] {
-  --paper: #14241e;
-  --surface: #1c3027;
-  --surface-soft: #2a4034;
-  --ink: #f1f0e9;
-  --navy: #f1f0e9;
-  --teal: #c0d6c6;
-  --muted: #b7c6b9;
-  --border: #496054;
-  --copper: #d4af62;
-  --canvas: var(--paper);
-  --text: var(--ink);
-  --button-bg: #d4af62;
-  --button-text: #17251d;
+  --paper: #062337;
+  --surface: #0e354b;
+  --surface-soft: #15465e;
+  --ink: var(--sand);
+  --teal: var(--lagoon);
+  --muted: #bad5da;
+  --border: #43697b;
+  --copper: #d3d087;
+  --button-bg: var(--lagoon);
+  --button-text: #062337;
 }
-.btn.primary:hover, [data-theme="dark"] .btn.primary:hover { background: #c69a48; border-color: #c69a48; color: #14241e; }
+.btn.primary:hover, [data-theme="dark"] .btn.primary:hover {
+  background:color-mix(in srgb,var(--button-bg) 88%,var(--button-text));color:var(--button-text);border-color:transparent;
+}
 .booking-dock, [data-theme="dark"] .booking-dock { background: var(--paper); }
 .compact-resort .booking-bar > label { padding-inline: clamp(14px, 1.5vw, 25px) 0; }
 .compact-resort .booking-bar > label:first-of-type { border-left: 0; padding-inline-start: 0; }
@@ -49,8 +53,8 @@ html[data-theme="dark"] {
 .card, .kpi, .room-card, [data-theme="dark"] .card, [data-theme="dark"] .kpi, [data-theme="dark"] .room-card { border-radius: 10px; }
 .stay-photo, .room-grid .room-image { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
 .stay-card { border-radius: 10px; }
-.resort-footer { background: #2f483e; color: #f7f5f0; }
-.resort-footer .footer-help { color: #f7f5f0; border-color: #d4af62; }
+.resort-footer { background: var(--deep); color: var(--sand); }
+.resort-footer .footer-help { color: var(--sand); border-color: var(--lagoon); }
 [data-theme="dark"] input, [data-theme="dark"] select, [data-theme="dark"] textarea { background: var(--paper); color: var(--ink); border-color: var(--border); }
 .filter-tabs button, .table-btn, [data-theme="dark"] .filter-tabs button, [data-theme="dark"] .table-btn { background: var(--surface); color: var(--ink); border-color: var(--border); }
 [data-theme="dark"] .avatar { background: var(--surface-soft); color: var(--ink); }
@@ -81,31 +85,23 @@ html:not([data-theme="dark"]) .search-field input,
 html:not([data-theme="dark"]) .filter-tabs button:not(.active),
 html:not([data-theme="dark"]) .table-btn { background: var(--paper); }
 html:not([data-theme="dark"]) dialog { background: var(--surface); }
-.app-shell .sidebar, [data-theme="dark"] .app-shell .sidebar { background: #2f483e; border-color: #496054; color: #f7f5f0; }
+.app-shell .sidebar, [data-theme="dark"] .app-shell .sidebar { background: var(--deep); border-color: #496054; color: var(--sand); }
 [data-theme="dark"] .app-shell .sidebar { background: #20382c; }
 .sidebar .brand, .sidebar .property-chip, .sidebar .profile strong, .sidebar .help-card strong,
-[data-theme="dark"] .sidebar .profile strong, [data-theme="dark"] .sidebar .property-chip { color: #f7f5f0; }
-html .sidebar .brand small, html .sidebar .property-chip small, html .sidebar .nav-label, html .sidebar .help-card p, html .sidebar .profile small { color: #d0dccf !important; }
+[data-theme="dark"] .sidebar .profile strong, [data-theme="dark"] .sidebar .property-chip { color: var(--sand); }
+html .sidebar .brand small, html .sidebar .property-chip small, html .sidebar .nav-label, html .sidebar .help-card p, html .sidebar .profile small { color: #c9e3df !important; }
 .sidebar .property-chip, .sidebar .profile, .sidebar .help-card { background: transparent; border-color: #52695b; }
-.sidebar .nav-link, [data-theme="dark"] .sidebar .nav-link { color: #e3eae1; }
-.sidebar .nav-link.active, [data-theme="dark"] .sidebar .nav-link.active { background: #496557; color: #fffdf5; box-shadow: inset 3px 0 #d4af62; }
-.sidebar .nav-link:hover, [data-theme="dark"] .sidebar .nav-link:hover { background: #405d4e; color: #fffdf5; }
-.sidebar .nav-count { background: #e9efea; color: #2f483e; }
-.sidebar .profile .avatar { background: #e9efea; color: #2f483e; }
+.sidebar .nav-link, [data-theme="dark"] .sidebar .nav-link { color: var(--sand); }
+.sidebar .nav-link.active, [data-theme="dark"] .sidebar .nav-link.active { background: var(--ocean); color: #fffdf5; box-shadow: inset 3px 0 var(--lagoon); }
+.sidebar .nav-link:hover, [data-theme="dark"] .sidebar .nav-link:hover { background: var(--ocean); color: #fffdf5; }
+.sidebar .nav-count { background: #e9efea; color: var(--deep); }
+.sidebar .profile .avatar { background: #e9efea; color: var(--deep); }
 .sidebar .map-nav-button { width: 100%; text-align: left; font: inherit; font-size: .875rem; border: 0; background: transparent; cursor: pointer; }
 .resort-map-link { font: inherit; font-size: .875rem; color: var(--muted); background: transparent; border: 0; border-bottom: 1px solid transparent; padding: 9px 0; cursor: pointer; white-space: nowrap; }
 .resort-map-link:hover, .resort-map-link:focus-visible { color: var(--ink); border-bottom-color: var(--copper); }
 .desk-filters { margin-bottom: 18px; }
 .room-next-arrival { margin-top: 10px; font-size: .875rem; color: var(--ink); }
 dialog.resort-map-dialog { width: min(1120px, calc(100vw - 24px)); }
-html:not([data-theme=dark]) .resort-map-dialog {
-  --paper: #f0ebe0;
-  --surface: #f8f3e9;
-  --ink: #263b31;
-  --muted: #535e54;
-  --border: #d6cfc0;
-  --copper: #765238;
-}
 .nav-short { display: none; }
 .filter-tabs button { min-height: 44px; }
 .filter-tabs button.active, [data-theme="dark"] .filter-tabs button.active { background: var(--ink); color: var(--paper); border-color: var(--ink); box-shadow: none; }
@@ -136,7 +132,7 @@ html:not([data-theme=dark]) .resort-map-dialog {
   transform: translate(-50%, -50%);
   border: 1px solid #f8efdb;
   border-radius: 5px;
-  background: #204a3d;
+  background: var(--deep);
   color: #fffaf0;
   box-shadow: 0 2px 6px #24382c4d;
   font: 700 clamp(.75rem, 1.15vw, .95rem)/1.15 var(--sans);
@@ -144,11 +140,11 @@ html:not([data-theme=dark]) .resort-map-dialog {
 }
 .map-place[aria-pressed=true], .map-place:hover {
   z-index: 1;
-  background: #fff5da;
-  color: #204a3d;
-  border-color: #204a3d;
+  background: var(--sand);
+  color: var(--deep);
+  border-color: var(--deep);
 }
-.map-place:focus-visible { z-index: 2; outline: 2px solid #204a3d; outline-offset: 2px; }
+.map-place:focus-visible { z-index: 2; outline: 2px solid var(--deep); outline-offset: 2px; }
 .map-disclaimer { margin-top: 8px; font-size: .75rem; color: var(--muted); }
 @container (max-width: 500px) {
   .map-place { min-block-size: 26px; padding: 3px 5px; font-size: .72rem; }

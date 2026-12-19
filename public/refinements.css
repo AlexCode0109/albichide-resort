@@ -1,12 +1,6 @@
-html:not([data-theme="dark"]) {
-  --paper:#f0ebe0;
-  --surface:#f8f3e9;
-  --surface-soft:#e9ede3;
-  --border:#d5d4c5;
-}
 html:not([data-theme="dark"]) :is(dialog#modal,.itinerary,.dish-card) { background:var(--surface); }
 html:not([data-theme="dark"]) :is(dialog,.app-shell) :is(input:not([type=checkbox],[type=radio]),textarea,select) {
-  background-color:#fffbf3;
+  background-color:var(--surface);
   color:var(--ink);
 }
 #modal:not(.resort-map-dialog) {
@@ -140,4 +134,19 @@ html:not([data-theme="dark"]) :is(dialog,.app-shell) :is(input:not([type=checkbo
 .audit-toolbar .search-field {
   width:100%;
   margin:0;
+}
+
+/* Keep native date inputs and long room names within the dialog. */
+#modal :is(.booking-columns > *, .form-grid > *, .form-grid input, .form-grid select) {
+  min-width:0;
+}
+@media (max-width: 540px) {
+  #modal :is(.form-grid, .addon-grid, .booking-columns) {
+    grid-template-columns:minmax(0, 1fr);
+  }
+  #modal #booking-form > .modal-footer {
+    position:static;
+    flex-direction:column;
+  }
+  #modal #booking-form > .modal-footer .btn { flex:auto; width:100%; }
 }

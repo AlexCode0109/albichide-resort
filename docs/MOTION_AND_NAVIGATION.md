@@ -37,11 +37,11 @@ Booking, account permissions, deposits, room availability, payments, and checkou
 
 ## Account menus and staff shortcuts
 
-In v1.9.0, open the name or initials in the header for account shortcuts. Escape returns focus to the trigger. Some guest links move into this menu at narrower widths. The four experience photos open the same destinations as their captions.
+In v2.0.0, open the name or initials in the header for account shortcuts. Escape returns focus to the trigger. Some guest links move into this menu at narrower widths. The four experience photos open the same destinations as their captions.
 
 Occupancy counts rooms with a checked-in guest. The arrivals count covers guests still due today. Departures include overdue stays. Room tiles show written conditions and open the Manage room dialog. The greeting and date follow Philippine time.
 
-Admins see today’s net collections including cash sales and refunds. Front desk employees see room payments before refunds. Both roles see seven days of room payments. Guest estimates appear only after the guest supplies an arrival time.
+Admins see today’s net collections including cash sales and refunds. Front desk employees see room payments before refunds. Both roles see seven days of room payments.
 
 Sections rise 8px over 450ms with a 50ms stagger. The selected activity underline travels in 220ms. Counts and bars animate on entry. Background refreshes preserve the selected view and skip the entrance animations.
 

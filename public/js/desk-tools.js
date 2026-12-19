@@ -1,5 +1,5 @@
-import { ADDONS, balance, CLOSED, money, nights, shiftDate, today } from "./domain.js";
-import { OUTLETS, splitShares } from "./workflows.js";
+import { ADDONS, CLOSED, money, nights, shiftDate, today } from "./domain.js";
+import { OUTLETS } from "./workflows.js";
 import { escapeHtml as e } from "./resort-extras.js";
 import { souvenirPhotos } from "./souvenir-shop.js";
 
@@ -96,18 +96,6 @@ export function amendForm(stay, rooms, target = {}) {
     <div class="outlet-actions"><button type="submit" class="btn secondary" value="preview">Preview changes</button><button type="submit" class="btn primary" value="save" disabled>Save changes</button></div></form>`;
 }
 
-export function groupForm(rooms) {
-  return `<form id="group-form" class="workflow-form">${formError}
-    <div class="workflow-fields"><label>Group contact name<input name="guest" maxlength="80" required></label><label>Phone<input name="phone" type="tel" maxlength="40" required></label>
-    <label>Email<input name="email" type="email" maxlength="150"></label><label>Arrival<input name="arrival" type="date" value="${today()}" min="${today()}" required></label>
-    <label>Departure<input name="departure" type="date" value="${shiftDate(today(), 1)}" required></label></div>
-    <p class="muted">Choose two to six rooms. The system books the whole group together and creates a linked bill per room. A five-person Family room includes a paid mattress.</p>
-    <div class="workflow-fields">${Array.from({ length: 6 }, (_, i) => `<label>Room ${i + 1}<select name="room${i}" data-group-room="${i}" ${i < 2 ? "required" : ""}><option value="">Choose room</option>${roomOptions(rooms.filter(room => room.condition !== "Maintenance"))}</select></label>
-    <label>Guests for room ${i + 1}<input name="guests${i}" data-group-guests="${i}" type="number" min="1" max="12" value="1" required></label>`).join("")}</div>
-    <div class="amend-quote" data-group-quote aria-live="polite">Choose two to six available rooms to see the combined stay total and 50% deposit.</div>
-    <button type="submit" class="btn primary">Book group</button></form>`;
-}
-
 export function calendarMarkup(state, start) {
   const week = Array.from({ length: 7 }, (_, n) => shiftDate(start, n));
   const occupiedList = (room, day) => state.reservations.filter(r => r.roomId === room.id && !CLOSED.includes(r.status) &&
@@ -135,22 +123,6 @@ export function calendarMarkup(state, start) {
     }).join("")}</tr>`).join("")}</tbody></table></div></section>`;
 }
 
-export function splitForm(stay) {
-  return `<form id="split-form" data-id="${e(stay.id)}" class="workflow-form">${formError}
-    <p>Current balance <strong>${money(balance(stay))}</strong>. Split it evenly. Staff still record each received payment on the room bill.</p>
-    <label>People<input name="people" type="number" min="2" max="12" required value="${stay.folioSplit?.shares.length || 2}"></label>
-    <button type="submit" class="btn primary">Save split</button></form>`;
-}
-export function splitSummary(stay, staff) {
-  const shares = splitShares(stay);
-  if (!shares.length) return "";
-  const allocatedDue = shares.filter(share => !share.paid).reduce((sum, share) => sum + share.amount, 0);
-  return `<section class="notice compact"><div><p><strong>Bill shares</strong></p>
-     <ul>${shares.map(item => `<li>Share ${item.number} · ${money(item.amount)} · ${item.paid ? "Paid" : "Due"}
-     ${!item.paid && staff && stay.status === "Checked in" && item.amount <= balance(stay) ? action("Record this share", "pay-split-share", stay.id + ":" + item.number) : ""}</li>`).join("")}</ul>
-     ${Math.abs(allocatedDue - balance(stay)) > 0.009 && !CLOSED.includes(stay.status) ? '<p>Other payments or charges changed the balance. Reception can split the remaining balance again.</p>' : ""}</div></section>`;
-}
-
 export function maintenanceMarkup(state) {
   const tickets = state.maintenance || [];
   return `<section class="card"><div class="card-heading"><div><h3>Maintenance tickets</h3><p>Priorities, assigned staff and progress</p></div>${action("Report issue", "maintenance-new")}</div>
@@ -165,13 +137,4 @@ export function maintenanceForm(rooms, ticket) {
     <label>Issue<input name="title" maxlength="100" required></label><label>Priority<select name="priority">${options(["Routine", "Urgent"])}</select></label>
     <label>Details<textarea name="notes" rows="3" maxlength="400"></textarea></label><label>Photo (optional, JPEG or PNG under 1.2 MB)<input type="file" name="photoFile" accept="image/jpeg,image/png"></label><label class="checkbox-line"><input name="takeOutOfService" type="checkbox"> Take this room out of service</label>`}
     <label>Assigned staff<input name="assignedTo" maxlength="80" value="${e(ticket?.assignedTo)}"></label><button type="submit" class="btn primary">Save ticket</button></form>`;
-}
-
-export function preArrivalForm(stay) {
-  return `<form id="pre-arrival-form" data-id="${e(stay.id)}" class="workflow-form">${formError}
-    <p>Help reception prepare for your arrival. Staff will complete check-in at the resort.</p>
-    <label>Estimated arrival time (Philippine time)<input name="eta" type="time" value="${e(stay.preArrival?.eta)}"></label>
-    <label>Arrival notes<textarea name="notes" maxlength="350" rows="3">${e(stay.preArrival?.notes)}</textarea></label>
-    <label class="checkbox-line"><input type="checkbox" name="confirmed" required> I’ve reviewed my arrival details.</label>
-    <button type="submit" class="btn primary">Send arrival details</button></form>`;
 }

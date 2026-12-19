@@ -78,8 +78,9 @@ test("production owner setup, outlet workflow, restart and clean backup restore"
   const arrival = { roomId: "201", guests: 2, arrival: guestStart, departure: shiftDate(guestStart, 1), addons: {} };
   const { body: booking } = await api("/reservations", "POST", arrival, guest, 201);
   const stay = `/reservations/${booking.id}`;
-  await api(stay + "/pre-arrival", "POST", { confirmed: true, eta: "15:30", notes: "Test arrival" }, guest);
-  await api("/preferences", "PUT", { notes: "Extra pillows" }, guest);
+  await api("/groups","POST",{},desk,404);
+  await api(stay + "/pre-arrival","POST",{},guest,404);
+  await api("/preferences","PUT",{},guest,404);
   const updated = { ...arrival, departure: shiftDate(guestStart, 2) };
   const { body: preview } = await api(stay + "/preview-change", "POST", updated, desk);
   assert.equal(preview.deposit, 2800);
@@ -88,8 +89,8 @@ test("production owner setup, outlet workflow, restart and clean backup restore"
   await api(stay + "/payment-request", "POST", { amount: preview.deposit, method: "GCash", reference: "TestReference01" }, guest, 200);
   const deskState = (await api("/state", "GET", undefined, desk)).body;
   assert.deepEqual(deskState.outlets, {});
-  assert.equal(deskState.reservations[0].preArrival.eta, "15:30");
-  assert.equal(deskState.reservations[0].returningPreferences, "Extra pillows");
+  assert.equal("preArrival" in deskState.reservations[0], false);
+  assert.equal("preferences" in deskState, false);
   await api(`/payment-requests/${deskState.paymentRequests[0].id}/approve`, "POST", {}, desk);
   await api(stay + "/check-in", "POST", {}, desk);
 
@@ -108,11 +109,9 @@ test("production owner setup, outlet workflow, restart and clean backup restore"
   assert.equal(followup.reservations[0].guest, undefined);
   await api("/outlets/souvenir/sales/ab-01/reverse", "POST", { reason: "Replaced item" }, cashier);
   await api("/outlets/souvenir/sales", "POST", { ...sale, requestId: "ab-02" }, cashier);
-  const { body: { folioSplit } } = await api(stay + "/split", "POST", { people: 2 }, desk);
-  assert.equal(folioSplit.shares.reduce((a, b) => a + b), 2800 + price);
-  for (const [index, amount] of folioSplit.shares.entries()) {
-    await api(stay + "/payment", "POST", { method: "Cash", amount, splitId: folioSplit.id, splitShare: index + 1 }, desk);
-  }
+  await api(stay + "/split","POST",{people:2},desk,404);
+  await api(stay + "/payment","POST",{method:"Cash",amount:500,splitShare:1,splitId:"obsolete"},desk,400);
+  await api(stay + "/payment","POST",{method:"Cash",amount:2800 + price},desk);
   await api(stay + "/check-out", "POST", {}, desk);
   await api("/rooms/201", "PUT", { condition: "Cleaning" }, cleaner);
   const photo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aC6QAAAAASUVORK5CYII=";

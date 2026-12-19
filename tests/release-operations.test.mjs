@@ -38,19 +38,6 @@ test("rescheduling only commits the quoted price and rejects overlapping rooms",
   assert.equal(stay.revision, 1);
 });
 
-test("an unavailable room aborts the whole group without consuming booking numbers", () => {
-  const state = seedState();
-  createReservation(state, draft);
-  const before = state.nextReservation;
-  assert.throws(() => work.createGroup(state, { ...draft, rooms: [{ roomId: "102", guests: 1 }, { roomId: "101", guests: 1 }] }, "GRP-test"));
-  assert.equal(state.reservations.length, 1);
-  assert.equal(state.nextReservation, before);
-  const group = work.createGroup(state, { ...draft, rooms: [{ roomId: "102", guests: 1 }, { roomId: "301", guests: 5 }] }, "GRP-test");
-  assert.equal(group.reservations.length, 2);
-  assert.equal(group.reservations[1].addons.mattress, 1);
-  assert.equal(group.reservations[1].groupId, "GRP-test");
-});
-
 test("sales atomically reduce inventory and reverse their open room charge once", () => {
   const state = seedState();
   const stay = createReservation(state, draft);
@@ -83,20 +70,6 @@ test("cash recorded at an outlet is separate from room collections and reverses 
   assert.equal(result.collected, stay.deposit);
   assert.equal(result.outletCash, -120);
   assert.equal(result.net, stay.deposit - 120);
-});
-
-test("individual split payments preserve other shares and reject a duplicate", () => {
-  const state = seedState();
-  const stay = createReservation(state, { ...draft, recordDeposit: true });
-  stay.status = "Checked in";
-  const split = work.makeFolioSplit(stay, 7);
-  const firstPayment = { splitId: split.id, splitShare: 1, amount: split.shares[0] };
-  const validated = work.validateSharePayment(stay, firstPayment);
-  const receipt = recordPayment(state, stay.id, firstPayment.amount, "Cash");
-  Object.assign(receipt, validated);
-  assert.equal(work.splitShares(stay)[0].paid, true);
-  assert.equal(work.splitShares(stay)[1].amount, split.shares[1]);
-  assert.throws(() => work.validateSharePayment(stay, firstPayment), /already settled/);
 });
 
 test("departmental permissions are scoped to housekeeping or the correct outlet", () => {

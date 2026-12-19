@@ -1,9 +1,9 @@
 # Feature review
 
-| Area | Included in v1.9.0 | Live setup or remaining work |
+| Area | Included in v2.0.0 | Live setup or remaining work |
 | --- | --- | --- |
-| Guest experience | Direct public souvenir navigation, room albums and inclusions, pool and facilities showcase, resort map, preference notes and pre-arrival details | Confirm actual rooms, inclusions, local directions, photos, and location in Settings |
-| Front desk | Today filters, calendar with drag to preview, deposit deadline, stay changes, groups and bill splits | Rehearse with the rates, policies and room inventory used for the demonstration |
+| Guest experience | Direct public souvenir navigation, room albums and inclusions, pool and facilities showcase, resort map | Confirm actual rooms, inclusions, local directions, photos, and location in Settings |
+| Front desk | Today filters, calendar with drag to preview, deposit deadline, stay changes | Rehearse with the rates, policies and room inventory used for the demonstration |
 | Housekeeping | Cleaning and inspection, priority queue, periodic shared status refresh, photo tickets, progress and out-of-service control | Assign housekeeping accounts, verify readiness before returning a room to service |
 | Table requests | Guests track table requests, while restaurant staff review and assign tables with overlap checks | Confirm the prototype service times and use the restaurant’s real table codes |
 | Poolside Bar | Guest cart, cash or checked-in room billing, timed stock holds and pickup review | Check sample quantities, prices and service procedures |
