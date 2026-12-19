@@ -1,10 +1,10 @@
-# Albichide v1.8.9 release verification
+# Albichide v1.9.0 release verification
 
 | Area | Verified |
 | --- | --- |
-| GitHub baseline | UI changes build on v1.8.8 at a3a1aa7. |
+| GitHub baseline | Dashboard changes build on v1.8.9 at 8ef6cae. |
 | Archive and source | Package, browser entry point and server report the same version. Release manifest checks the SHA-256 hashes. The ZIP excludes accounts, database files, build caches and environment credentials. |
-| Automated checks | 128 passing checks include password recovery for all account types, availability, capacity, pricing, permissions, deposit expiry, overlaps, group atomicity, stock deductions, sale reversals, receipts and folio splits. |
+| Automated checks | 132 passing checks include password recovery for all account types, availability, capacity, pricing, permissions, deposit expiry, overlaps, group atomicity, stock deductions, sale reversals, receipts and folio splits. |
 | UI checks | Chromium with simulated touch and desktop input. Checked header positioning, account menus, experience photo destinations, sign-in feedback, reduced motion, room management and front desk links. |
 | Production settings, local | Fresh owner setup rejects attempts without the setup code. Guests remain scoped to their own stays, and outlet/housekeeping accounts see their own tools. |
 | Full stay, local | Guest booking, pre-arrival, staff price preview, verified deposit, check-in, shop charge, sale retry/reversal, split payments, checkout and maintenance photo ran against SQLite. |

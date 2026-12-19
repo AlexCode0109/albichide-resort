@@ -1,5 +1,5 @@
 /* Staff navigation and shared account screens. */
-html:not([data-theme=dark]) :is(.auth-layout,.app-shell:has(.operations-view)) {
+html:not([data-theme=dark]) .auth-layout {
   --paper: #f0ebe0;
   --surface: #f8f3e9;
   --surface-soft: #e9e8dc;

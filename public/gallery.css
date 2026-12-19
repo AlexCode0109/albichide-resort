@@ -3,6 +3,8 @@
   --edge: max(5.6vw, (100vw - 1480px) / 2);
   --mast: clamp(80px, 10svh, 104px);
   --dock-space: clamp(134px, 17svh, 174px);
+}
+.editorial-site, .app-shell, .resort-wait, .connection-error {
   --paper: #f0ebe0;
   --surface: #f8f3e9;
   --surface-soft: #e9e8dc;
@@ -11,7 +13,7 @@
   --button-bg: #14473c;
   --button-text: #fffef6;
 }
-[data-theme="dark"] .editorial-site {
+[data-theme="dark"] :is(.editorial-site,.app-shell,.resort-wait,.connection-error) {
   --paper: #10241f;
   --surface: #1a332b;
   --surface-soft: #213b32;

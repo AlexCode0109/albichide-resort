@@ -1,6 +1,6 @@
 import { money, today, shiftDate, nights } from "./domain.js";
 import { photoSources } from "./photos.js";
-import { renderResortGallery } from "./resort-gallery.js?v=1.8.9";
+import { renderResortGallery } from "./resort-gallery.js?v=1.9.0";
 
 import { experiencesMarkup, galleryMarkup, roomPhotoFile } from "./resort-extras.js";
 

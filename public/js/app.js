@@ -1,3 +1,4 @@
+import { overview, greeting, mountOverview, arrivalTime } from "./dashboard.js";
 import { flagPassword, reveal, slide } from "./motion.js";
 import { openBar, barReview, barQueue } from "./bar.js";
 import { frontDeskGroups, cleaningQueue } from "./operations.js";
@@ -12,8 +13,8 @@ import { buildReport, reportAnalytics, reportRange } from "./reports.js";
 import { OUTLETS, DEPARTMENTS, isFrontDesk, isHousekeeping, canRunOutlet, expiryOf, splitShares } from "./workflows.js";
 import { outletWorkspace, productForm, saleForm, reverseForm, amendForm, groupForm, calendarMarkup,
   splitForm, splitSummary, maintenanceMarkup, maintenanceForm, preArrivalForm, formError as errorMarkup } from "./desk-tools.js";
-import { mountResortGallery } from "./resort-gallery.js?v=1.8.9";
-import { RELEASE } from "./release.js?v=1.8.9";
+import { mountResortGallery } from "./resort-gallery.js?v=1.9.0";
+import { RELEASE } from "./release.js?v=1.9.0";
 import {
   renderResort,
   guestHeader,
@@ -241,7 +242,21 @@ async function refresh({background = false} = {}) {
     }
   }
   if (background && (modal.open || $(".quick-menu[open]") || $(".mobile-open, .resort-menu[aria-expanded=true]") || document.activeElement?.matches("input,select,textarea") || document.querySelector("form[data-dirty=true]"))) return;
+  const focused = background && document.activeElement?.closest('[data-page="dashboard"] :is(button,a)');
   render();
+  if (focused) {
+    const controls = app.querySelectorAll('[data-page="dashboard"] :is(button,a)');
+    const same = [...controls].find(el => (el.href && el.href === focused.href && el.dataset.filter === focused.dataset.filter) ||
+      (el.dataset.action && el.dataset.action === focused.dataset.action && !focused.dataset.id) ||
+      (el.dataset.queue !== undefined && el.dataset.queue === focused.dataset.queue) ||
+      (el.dataset.id && el.dataset.id === focused.dataset.id && el.dataset.action === focused.dataset.action));
+    (same || $(".desk-tabs [aria-pressed=true]"))?.focus({preventScroll:true});
+  }
+}
+function refreshFailure() {
+  const panel = $('[data-page="dashboard"] .day-ledger');
+  if (!panel || $(".refresh-warning")) return;
+  panel.insertAdjacentHTML("afterend", '<div class="refresh-warning" role="alert">Couldn’t refresh the resort. Figures may be out of date. <button class="btn secondary" data-action="reload">Reload</button></div>');
 }
 async function change(path, data, message, method = "POST") {
   await api(path, { method, body: JSON.stringify(data) });
@@ -531,7 +546,7 @@ function render() {
     bar: "Bar workspace",
     restaurant: "Restaurant workspace",
     souvenir: "Souvenir shop workspace",
-    dashboard: "Resort overview",
+    dashboard: e(greeting(user.name)),
     reservations: staff()
       ? "Guest reservations"
       : "Your reservations",
@@ -621,6 +636,7 @@ function render() {
     $(".main-content").classList.add("page-arrival");
     reveal($(".main-content"));
   }
+  if (page === "dashboard") mountOverview($(".main-content"), index => { selectedQueue = index; });
   enterPortal("workspace");
 }
 function renderResortPage() {
@@ -927,9 +943,7 @@ function validateForm(form) {
   return true;
 }
 function kpi(label, value, detail, ico, color = "blue") {
-  const route = page === "dashboard" && ({bed:"rooms",calendar:"stays",key:"stays",wallet:"payments"})[ico];
-  const filter = ico === "calendar" ? "today" : ico === "key" ? "departures" : "all";
-  return `<article class="kpi" data-tone="${color}">${route ? `<a class="metric-link" href="#${route}" data-filter="${filter}" aria-label="View ${e(label.toLowerCase())}"></a>` : ""}<div class="kpi-top"><span>${label}</span><span class="kpi-icon ${color}">${icon(ico)}</span></div><strong>${value}</strong><p>${detail}</p></article>`;
+  return `<article class="kpi" data-tone="${color}"><div class="kpi-top"><span>${label}</span><span class="kpi-icon ${color}">${icon(ico)}</span></div><strong>${value}</strong><p>${detail}</p></article>`;
 }
 function shiftTasks() {
   const cleaning = cleaningQueue(state.rooms, state.reservations);
@@ -939,6 +953,7 @@ function shiftTasks() {
     ["wallet", "Payment reviews", requests, "payments"],
     ["bed", "Cleaning queue", cleaning.length, "rooms"],
     ["info", "Urgent repairs", urgent, "maintenance"],
+    ["key", "Other repairs", (state.maintenance || []).filter(t => t.status !== "Resolved" && t.priority !== "Urgent").length, "maintenance"],
   ];
   return `<section class="shift-tasks" aria-labelledby="shift-title">
     <h2 id="shift-title">Shift tasks</h2>
@@ -948,78 +963,57 @@ function shiftTasks() {
   </section>`;
 }
 
+let selectedQueue = 0;
+
 function dashboard() {
-  const dateToday = today();
-  const { inhouse: active, today: arrivals, departures } = frontDeskGroups(state.reservations, dateToday);
-  const daily = buildReport(state, dateToday, dateToday);
-  const pendingRepairs = (state.maintenance || []).filter(ticket => ticket.status !== "Resolved");
-  const urgentRepairs = pendingRepairs.filter(ticket => ticket.priority === "Urgent").length;
-  const ready = state.rooms.filter(room => room.condition === "Ready" && !active.some(stay => stay.roomId === room.id)).length;
+  const day = today();
+  const { rooms, used, ready, occupancy, amount, week, lists } = overview(state,day,admin());
+  const [arrivals, departures] = lists;
   const awaiting = arrivals.filter(r => r.status === "Pending deposit").length;
-  const setup = admin() && state.reservations.length === 0 ? `<section class="next-step">
-    ${icon("info")}<div><h3>Before your first booking</h3><p>Check room rates, payment instructions and team access.</p></div>
-    <a class="btn secondary" href="#settings">Resort settings</a><a class="btn secondary" href="#team">Add staff</a>
-  </section>` : "";
-  return `<section class="kpi-grid shift-metrics" aria-label="Today’s figures">
-    ${kpi("Rooms occupied", `${active.length}<span class="kpi-denom"> / ${state.rooms.length}</span>`, `${ready} ready for check-in`, "bed")}
-    ${kpi("Arrivals today", arrivals.length, `${arrivals.length-awaiting} confirmed · ${awaiting} awaiting deposit`, "calendar", "cyan")}
-    ${kpi("Departures due", departures.length, `${departures.filter(r=>r.departure < dateToday).length} overdue`, "key", "purple")}
-    ${kpi(admin() ? "Net collections" : "Room payments", money(admin() ? daily.net : daily.collected), admin() ? "Today, after refunds" : "Today, before refunds", "wallet", "green")}
+  const overdue = departures.filter(r => r.departure < day).length;
+  const labels = ["Arrivals", "Departures", "Stayovers"];
+  const emptyCopy = ["No more arrivals today", "No departures due", "No stayovers tonight"];
+  const count = (n, cash=false) => `<span class="sr-only">${cash ? money(n) : n}</span><span aria-hidden="true" data-count="${n}" ${cash?'data-currency="PHP"':""}>${cash ? money(n) : n}</span>`;
+  const queue = (rows,i) => `<div id="queue-${i}" ${i===selectedQueue?"":"hidden"}>
+    ${rows.length ? rows.slice(0,5).map(r => `<button class="ledger-row" data-action="folio" data-id="${e(r.id)}">
+      <span class="monogram" aria-hidden="true">${e(initials(r.guest))}</span>
+      <span><strong>${e(r.guest)}</strong><small>${e(roomOf(r)?.name)} · Room ${e(r.roomId)}</small>${i===0 && arrivalTime(r.preArrival?.eta) ? `<small>Expected ${arrivalTime(r.preArrival.eta)}</small>` : ""}</span>
+      <span class="stay-status ${r.departure < day ? "late" : r.status === "Pending deposit" ? "due" : ""}">${r.departure < day ? "Overdue" : e(r.status)}</span>
+      <span class="stay-balance">${money(balance(r))}<small>Balance</small></span>${icon("chevron")}
+    </button>`).join("") : `<div class="quiet-shift">${icon("calendar")}<p>${emptyCopy[i]}</p><a href="#calendar">View booking calendar</a></div>`}
+    ${rows.length>5 ? `<a class="all-stays" href="#stays" data-filter="${["today","departures","stayovers"][i]}">View all ${rows.length} ${labels[i].toLowerCase()}</a>` : ""}
+  </div>`;
+  const peak = Math.max(1,...week.totalsByDate.map(d=>d.payments));
+  return `<section class="day-ledger" aria-label="Today at the resort">
+    <a href="#rooms" class="occupancy-link">
+      <span class="occupancy-dial" aria-hidden="true" style="--used:${occupancy || 0}%"></span>
+      <span>Occupancy<strong>${occupancy===null?"—":count(occupancy)+"%"}</strong><small>${used} of ${rooms.length} occupied</small></span>
+    </a>
+    <a href="#stays" data-filter="today">Arrivals today<strong>${count(arrivals.length)}</strong><small>${awaiting ? awaiting+" awaiting deposit" : arrivals.length ? "All confirmed" : "None remaining"}</small></a>
+    <a href="#stays" data-filter="departures">Departures due<strong>${count(departures.length)}</strong><small>${overdue ? overdue+" overdue" : "None overdue"}</small></a>
+    <a href="${admin()?"#reports":"#payments"}">${admin()?"Net collections":"Room payments"}<strong>${count(amount,true)}</strong><small>Today, ${admin()?"after":"before"} refunds</small></a>
   </section>
-  <div class="shift-board">
-  <section class="card arrivals-card"><div class="card-heading"><div><h3>Arrivals remaining <span class="count-chip">${arrivals.length}</span></h3>
-    <p>${arrivals.length > 5 ? "Showing the first five arrivals for today" : "Today’s confirmed and pending bookings"}</p></div>
-    <a class="text-link" href="#stays">Front desk ${icon("chevron")}</a></div>
-    ${arrivals.length ? bookingTable(arrivals.slice(0,5)) : empty("No more arrivals due today", "Check the booking calendar for upcoming stays.")}
-  </section>
-  ${shiftTasks()}
+  <div class="desk-pair">
+    <section class="desk-panel"><div class="desk-title"><h2>Front desk</h2><a href="#stays">All activity ${icon("chevron")}</a></div>
+      <div class="desk-tabs" role="group" aria-label="Guest activity" style="--selection:${selectedQueue}">
+        ${labels.map((label,i)=>`<button data-queue="${i}" aria-controls="queue-${i}" aria-pressed="${selectedQueue===i}">${label} <span>${lists[i].length}</span></button>`).join("")}
+      </div>${lists.map(queue).join("")}
+    </section>
+    ${shiftTasks()}
   </div>
-  ${setup}
-  <section class="room-board card"><div class="card-heading"><h3>Room conditions</h3><a class="text-link" href="#rooms">Manage rooms</a></div>
-    <div class="room-strip">${state.rooms.map(room => {
-      const busy = active.some(stay => stay.roomId === room.id);
-      const status = busy ? "Occupied" : room.condition;
-      const tone = busy ? "blue" : status === "Ready" ? "green" : status === "Maintenance" ? "red" : "purple";
-      return `<button data-tone="${tone}" data-action="manage-room" data-id="${e(room.id)}"><strong>${e(room.id)}</strong><span>${e(status)}</span></button>`;
-    }).join("")}</div>
+  <section class="desk-panel rooms-at-glance">
+    <div class="desk-title"><h2>Room conditions</h2><a href="#rooms">${ready} ready ${icon("chevron")}</a></div>
+    <div class="room-keys">${rooms.map(room => `<button data-action="manage-room" data-id="${e(room.id)}" data-status="${e(room.status)}">
+      <strong>${e(room.id)}</strong> ${e(room.name)}<small>${e(room.status)}</small></button>`).join("")}</div>
   </section>
-  <div class="dashboard-grid">
-  <section class="card"><div class="card-heading"><div><h3>Room payments</h3><p>Last 7 days · before refunds</p></div><span class="subtle-tag">PHP</span></div>${collectionChart()}</section>
-  <section class="card room-snapshot"><div class="card-heading"><div><h3>Room status</h3><p>${state.rooms.length} rooms at Albichide</p></div><a href="#rooms" class="text-link">View rooms</a></div>
-<div class="occupancy"><div class="occupancy-ring" style="--occupancy:${(active.length / state.rooms.length) * 100}%"><span><strong>${Math.round((active.length / state.rooms.length) * 100)}%</strong><small>occupied</small></span></div><div class="room-legend">${[
-    ["Occupied", active.length, "blue"],
-    ["Ready", ready, "green"],
-    [
-      "Housekeeping",
-      state.rooms.filter((r) => ["Housekeeping", "Cleaning", "Inspection"].includes(r.condition)).length,
-      "amber",
-    ],
-    [
-      "Maintenance",
-      state.rooms.filter((r) => r.condition === "Maintenance").length,
-      "gray",
-    ],
-  ]
-    .map(
-      ([label, n, color]) =>
-        `<div><span><i class="legend-dot ${color}"></i>${label}</span><strong>${n}</strong></div>`,
-    )
-    .join(
-      "",
-    )}</div></div><p class="shift-repairs"><a class="text-link" href="#maintenance">${pendingRepairs.length} open repair tickets</a> · ${urgentRepairs} urgent</p></section></div><div class="notice">${icon("info")}<p><strong>Before check-in</strong> Verify the 50% deposit and confirm the room is ready. Checked-out rooms go to the cleaning queue.</p></div>`;
-}
-function collectionChart() {
-  const days = Array.from({ length: 7 }, (_, i) => shiftDate(today(), i - 6));
-  const values = days.map((d) =>
-    state.reservations
-      .flatMap((r) => r.payments)
-      .filter((p) => p.date === d)
-      .reduce((s, p) => s + p.amount, 0),
-  );
-  const max = Math.max(1000, ...values) * 1.15,
-    points = values.map((v, i) => `${i * 80},${140 - (v / max) * 125}`),
-    sum = values.reduce((a, b) => a + b, 0);
-  return `<div class="chart-total">${money(sum)}<span>over 7 days</span></div><div class="chart-wrap"><div class="chart-axis"><span>${money(max).replace(".00", "")}</span><span>${money(max / 2).replace(".00", "")}</span><span>₱0</span></div><div class="chart"><svg viewBox="0 0 480 150" preserveAspectRatio="none" role="img" aria-label="Seven day payment collections: ${days.map((d, i) => date(d) + " " + money(values[i])).join(", ")}"><defs><linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#569885" stop-opacity=".18"/><stop offset="100%" stop-color="#569885" stop-opacity=".01"/></linearGradient></defs><path d="M0 15H480M0 77H480M0 140H480" stroke="#e8eef3" stroke-dasharray="3 4"/><polygon points="0,140 ${points.join(" ")} 480,140" fill="url(#chart-fill)"/><polyline points="${points.join(" ")}" stroke="#448a78" stroke-width="2.5" fill="none" stroke-linejoin="round"/>${points.map((p) => `<circle cx="${p.split(",")[0]}" cy="${p.split(",")[1]}" r="3.5" fill="white" stroke="#448a78" stroke-width="2"/>`).join("")}</svg><div class="chart-labels">${days.map((d) => `<span>${date(d, { weekday: "short" })}</span>`).join("")}</div></div></div>`;
+  <section class="desk-panel payment-week">
+    <div class="desk-title"><h2>Room payments</h2><a href="#payments">Billing ${icon("chevron")}</a></div>
+    <div class="week-content"><div><strong>${money(week.collected)}</strong><p>${date(week.from)} – ${date(day)} · Before refunds</p></div>
+      ${week.collected ? `<div class="daily-bars">${week.totalsByDate.map(d=>`<div><span>${money(d.payments)}</span><i style="--level:${100*d.payments/peak}%"></i><time datetime="${d.date}">${date(d.date,{weekday:"short"})}</time></div>`).join("")}</div>` : "<p>No room payments recorded in the last seven days.</p>"}
+    </div>
+  </section>
+  ${admin() && !state.reservations.length ? `<section class="next-step">${icon("info")}<div><h3>Before your first booking</h3><p>Check room rates, payment instructions and team access.</p></div>
+    <a class="btn secondary" href="#settings">Resort settings</a><a class="btn secondary" href="#team">Add staff</a></section>` : ""}`;
 }
 function guestNextStep() {
   const r = state.reservations
@@ -1665,6 +1659,7 @@ document.addEventListener("click", async (event) => {
     try { dateInput.showPicker(); } catch { /* Native input remains available. */ }
   }
   if ($(".mobile-open") && event.target.closest(".sidebar a, .sidebar [data-action]:not(.close-menu)")) setStaffMenu(false);
+  if (event.target.closest('.day-ledger a[href="#reports"]')) reportFrom = reportTo = today();
   const deskLink = event.target.closest('a[href="#stays"]');
   if (deskLink) deskFilter = deskLink.dataset.filter || "all";
   if (event.target.closest('a[href="#rooms"]:not([data-action])')) {
@@ -2554,7 +2549,7 @@ setInterval(() => {
     !document.activeElement?.matches("input,select,textarea") &&
     !document.querySelector("form[data-dirty=true]")
   )
-    refresh({background:true}).catch(() => {});
+    refresh({background:true}).catch(refreshFailure);
 }, 7500);
 async function init() {
   const params = new URLSearchParams(location.search);
@@ -2564,7 +2559,7 @@ async function init() {
     if (reset) page = "signin";
     history.replaceState(null, "", location.pathname + (reset ? "#signin" : location.hash || "#signin"));
   }
-  app.innerHTML = '<div class="loading">Opening Albichide…</div>';
+  app.innerHTML = '<div class="resort-wait" role="status">Opening Albichide…<i></i><i></i><i></i></div>';
   try {
     const config = await api("/config");
     if (config.version !== RELEASE) {
