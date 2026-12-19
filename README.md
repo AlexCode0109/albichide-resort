@@ -1,4 +1,4 @@
-# Albichide Resort v1.8.7 · UI refresh
+# Albichide Resort v1.8.8 · UI refresh
 
 Albichide manages a pool resort with a public website, a guest account area, and a staff workspace. Four room types, a shared SQLite database, and light and dark themes ship with the project. The initial room catalogue has 12 rooms. Review their prices before accepting bookings.
 
@@ -26,6 +26,8 @@ The API enforces departmental permissions. The app uses salted password hashes a
 
 ## Dining reservations
 
+The [Poolside Bar](docs/TEAM_INTEGRATION.md#poolside-bar) includes the bar team’s 12 drinks, cart, live stock and cashier pickup queue.
+
 Guests can request a table and follow its status in **My table bookings**. Restaurant staff review requests and assign tables in the workspace. See [outlet integration](docs/TEAM_INTEGRATION.md#table-requests) for the full workflow.
 
 ## Stays and payments
@@ -49,7 +51,7 @@ The built-in HTML reports work with the existing Node and SQLite app. [pdfmake](
 ## Deploy, recover and collaborate
 
 - [GitHub and Railway setup](docs/GITHUB_AND_HOSTING.md) covers Git branches and pull requests, deployment, persistent storage and restoring backups.
-- [Outlet integration](docs/TEAM_INTEGRATION.md) covers the guest and cashier views and the shared sales API. Souvenir products and photos from PR #1 are included. Publish the group's actual products, stock and prices for Bar and Restaurant.
+- [Outlet integration](docs/TEAM_INTEGRATION.md) covers the guest and cashier views and the shared sales API. Souvenir products and photos from PR #1 are included. Check the starting bar stock and publish the restaurant menu.
 - [Feature review](docs/FEATURE_REVIEW.md) shows what shipped and what needs live setup.
 - [Photo credits](docs/PHOTO_CREDITS.md) lists the illustrative room and resort imagery. Enter the resort's actual address and directions in Resort settings.
 - Optional Resend configuration enables verification, password recovery, booking emails and next-day reminders. It uses the deployment's HTTPS origin and a verified sender.

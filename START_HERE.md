@@ -1,21 +1,29 @@
-# Start here — Albichide v1.8.7
+# Start here — Albichide v1.8.8
 
 Your Node.js **v24.13.0** works. No additional packages or database installation are needed.
 
 ## Updating the website you already have
 
 1. In the terminal running the old website, press **Ctrl+C**. Leave the old folder in place as a backup.
-2. Extract **Albichide-Resort-Full-Website-v1.8.7.zip** into a new folder. Open its inner `albichide-resort-v1.8.7` folder in VS Code.
+2. Extract **Albichide-Resort-Full-Website-v1.8.8.zip** into a new folder. Open its inner `albichide-resort-v1.8.8` folder in VS Code.
 3. To keep existing accounts and reservations, copy the **`data`** folder from the old project into this new project. If you created **`.env`**, copy that too. Copy data only while the old server is stopped; include everything inside the data folder.
-4. Open **Terminal → New Terminal** and run **`npm run verify-install`**. It should report **v1.8.7** and that every release file matches.
-5. Run **`npm start`**. The terminal must show **Albichide v1.8.7** and the path of this newly extracted folder.
+4. Open **Terminal → New Terminal** and run **`npm run verify-install`**. It should report **v1.8.8** and that every release file matches.
+5. Run **`npm start`**. The terminal must show **Albichide v1.8.8** and the path of this newly extracted folder.
 6. Open **http://localhost:3000** and press **Ctrl+F5** once.
 
 You can also double-click **`START_RESORT.cmd`** on Windows to start the server from this exact folder. Keep that window open while using the website. If the port is already in use, stop the old server first.
 
 On the guest homepage, open **Sign in** to check for **Show password** and **Forgot password?**. If the site opens to first-time setup, create the administrator account or use your existing data folder first. The opening garden and slide-three pool photos are updated for desktop and phone. Slide three shows Andrea holding a coconut in both layouts.
 
-## What changed in this release
+## Try the poolside bar
+
+1. Open **Bar** on the guest page or map. Sign in as a guest and add a drink. A guest can pay cash at pickup or charge a checked-in room.
+2. In a separate browser profile, sign in as the administrator or a Bar employee. Open **Workspace → Bar → Review pickup**. Confirm payment and check photo ID for alcoholic drinks before completing the pickup.
+3. Reopen **Bar** as the guest to see the latest status. The menu uses the resort database and needs no PHP, SQL Server or additional driver. Check the sample prices and quantities before taking real orders.
+
+The release also fixes discounted stays that remained pending after full payment. Keep a backup of your original data folder.
+
+## Included features
 
 - Search results show matching rooms first with estimated room totals for the selected dates.
 - My stays includes upcoming dining and deposit details. Mobile users can choose destinations directly above the map.

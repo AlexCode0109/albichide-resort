@@ -1,0 +1,134 @@
+[
+  {
+    "id": "bar-1",
+    "name": "Classic Vodka",
+    "category": "Liquor",
+    "description": "A clean, versatile spirit.",
+    "price": 180.0,
+    "stock": 12,
+    "images": [
+      "assets/bar/1.jpg"
+    ]
+  },
+  {
+    "id": "bar-2",
+    "name": "Aged Dark Rum",
+    "category": "Liquor",
+    "description": "Rich notes for a classic pour.",
+    "price": 220.0,
+    "stock": 8,
+    "images": [
+      "assets/bar/2.jpg"
+    ]
+  },
+  {
+    "id": "bar-3",
+    "name": "Local Pale Beer",
+    "category": "Beer",
+    "description": "Chilled and easy-drinking.",
+    "price": 110.0,
+    "stock": 24,
+    "images": [
+      "assets/bar/3.jpg"
+    ]
+  },
+  {
+    "id": "bar-4",
+    "name": "Premium Lager",
+    "category": "Beer",
+    "description": "A crisp resort favorite.",
+    "price": 130.0,
+    "stock": 0,
+    "images": [
+      "assets/bar/4.jpg"
+    ]
+  },
+  {
+    "id": "bar-5",
+    "name": "House Red Wine",
+    "category": "Wine",
+    "description": "A smooth red wine selection.",
+    "price": 350.0,
+    "stock": 6,
+    "images": [
+      "assets/bar/5.jpg"
+    ]
+  },
+  {
+    "id": "bar-6",
+    "name": "Sparkling White Wine",
+    "category": "Wine",
+    "description": "Bright bubbles for celebrations.",
+    "price": 420.0,
+    "stock": 5,
+    "images": [
+      "assets/bar/6.jpg"
+    ]
+  },
+  {
+    "id": "bar-7",
+    "name": "Tropical Margarita",
+    "category": "Cocktails",
+    "description": "A citrus-forward tropical mix.",
+    "price": 240.0,
+    "stock": 10,
+    "images": [
+      "assets/bar/7.jpg"
+    ]
+  },
+  {
+    "id": "bar-8",
+    "name": "Sunset Mojito",
+    "category": "Cocktails",
+    "description": "Mint, lime, and a refreshing finish.",
+    "price": 230.0,
+    "stock": 9,
+    "images": [
+      "assets/bar/8.jpg"
+    ]
+  },
+  {
+    "id": "bar-9",
+    "name": "Virgin Piña Colada",
+    "category": "Mocktails",
+    "description": "Creamy pineapple and coconut.",
+    "price": 190.0,
+    "stock": 7,
+    "images": [
+      "assets/bar/9.jpg"
+    ]
+  },
+  {
+    "id": "bar-10",
+    "name": "Fresh Mango Shake",
+    "category": "Non-Alcoholic",
+    "description": "A sweet tropical fruit shake.",
+    "price": 150.0,
+    "stock": 15,
+    "images": [
+      "assets/bar/10.jpg"
+    ]
+  },
+  {
+    "id": "bar-11",
+    "name": "Fresh Lemonade",
+    "category": "Non-Alcoholic",
+    "description": "Freshly made citrus refreshment.",
+    "price": 100.0,
+    "stock": 20,
+    "images": [
+      "assets/bar/11.jpg"
+    ]
+  },
+  {
+    "id": "bar-12",
+    "name": "Bottled Water",
+    "category": "Non-Alcoholic",
+    "description": "Still drinking water.",
+    "price": 50.0,
+    "stock": 30,
+    "images": [
+      "assets/bar/12.jpg"
+    ]
+  }
+]

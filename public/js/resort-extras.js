@@ -49,7 +49,7 @@ export function experiencesMarkup({ location = "", directions = "" } = {}) {
   const cards = [
     { name: "Pool & garden", photo: "pool.jpg", copy: "Spend the afternoon by the outdoor pool, with garden paths and shaded loungers nearby.", map: "pool" },
     { name: "Garden dining", photo: OUTLETS.restaurant.photo, copy: "Browse the restaurant menu before your visit.", outlet: "restaurant" },
-    { name: "Poolside Bar", photo: OUTLETS.bar.photo, copy: "Browse chilled drinks and poolside refreshments.", outlet: "bar" },
+    { name: "Poolside Bar", photo: OUTLETS.bar.photo, copy: "Choose a drink and pick it up at the bar within 30 minutes.", outlet: "bar" },
     { name: "Souvenir Shop", photo: OUTLETS.souvenir.photo, copy: "Browse woven keepsakes and gifts at the resort shop.", outlet: "souvenir" },
   ];
   return `<section class="resort-experiences" id="resort-experiences" aria-labelledby="experiences-title">

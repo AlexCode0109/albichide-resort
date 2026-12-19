@@ -49,3 +49,14 @@ Use `method: "Cash"` to record cash received at the counter. The server checks t
 Use `POST /api/outlets/:outlet/products` with name, description, price, stock and active status. Include `productId` and the loaded `version` when editing. If the stock changed while the form was open, reload the product and review the current count before saving.
 
 The front desk can still post a manual charge when required. Outlet sales should use the sales endpoint so the transaction is tracked in stock and reporting. The old per-browser souvenir stock is local to each browser. Compare physical stock with the seeded counts and update it in the cashier view before opening.
+
+## Poolside Bar
+
+The bar team supplied the Coastline HTML, CSS, JavaScript, PHP endpoints and ResortBarDB SQL script. The 12 drink records and their ordering, descriptions, prices and initial stock are in `bar-menu.json`. Premium Lager starts at zero. Images are local illustrations. Search, category filtering, price and name sorting, quantities and age confirmation are adapted in `public/js/bar.js` and `public/bar.css`. Keep credentials and PHP connection tests out of the public directory.
+
+The Node server uses the existing SQLite transaction and sales system. There is no second service. On first use the catalogue skips matching existing names or IDs. Edit products in Workspace → Bar after setup. This imports the sample menu only, without copying any external SQL Server orders or account data.
+
+- Visitors may browse. A guest may hold one pickup at a time. The order endpoint reserves stock for 30 minutes. Available quantities exclude holds. Expiration is evaluated when loading bar data.
+- Guests can cancel their own pending pickup. Bar staff can cancel or complete it. Verify the customer's reference and age when required. Only the Mocktails and Non-Alcoholic categories skip ID confirmation.
+- Cash or room charges are recorded at collection, once per drink line. Use Review pickup for online orders. Record sale is for counter purchases. If the room has checked out, cancel and take a new cash sale. If prices change, cancel and request confirmation of a new order.
+- The public menu uses GET /api/catalogue/bar. Guests submit POST /api/outlets/bar/orders. Status changes use POST /api/outlets/bar/orders/{id}. Stock, user ownership, prices and booking status are validated on the server.

@@ -31,3 +31,20 @@ The room cooling variants in `public/assets/room-views/` and the sample dishes i
 The interactive resort map is an original isometric illustration of the website’s existing room wings and facilities.
 
 The `single-wide.jpg`, `double-wide.jpg`, `family-wide.jpg` and `company-wide.jpg` gallery views are AI-generated wider illustrations derived from the corresponding room reference photos. They illustrate the layouts alongside the original files. The tote, hat, mug and eight magnet product photos are included from the team's [merged souvenir PR](https://github.com/AlexCode0109/albichide-resort/pull/1).
+
+## Poolside Bar
+
+Illustrative Unsplash photographs stored locally. The menu and starting quantities come from the bar team’s RESORT_BAR.sql.
+
+- [Classic Vodka](https://images.unsplash.com/photo-1605270012917-bf157c5a9541?auto=format&fit=crop&w=700&q=80)
+- [Aged Dark Rum](https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=700&q=80)
+- [Local Pale Beer](https://images.unsplash.com/photo-1535958636474-b021ee887b13?auto=format&fit=crop&w=700&q=80)
+- [Premium Lager](https://images.unsplash.com/photo-1608270586620-248524c67de9?auto=format&fit=crop&w=700&q=80)
+- [House Red Wine](https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=700&q=80)
+- [Sparkling White Wine](https://images.unsplash.com/photo-1516594915697-87eb3b1c14ea?auto=format&fit=crop&w=700&q=80)
+- [Tropical Margarita](https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=700&q=80)
+- [Sunset Mojito](https://images.unsplash.com/photo-1551538827-9c037cb4f32a?auto=format&fit=crop&w=700&q=80)
+- [Virgin Piña Colada](https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=700&q=80)
+- [Fresh Mango Shake](https://images.unsplash.com/photo-1525385133512-2f3bdd039054?auto=format&fit=crop&w=700&q=80)
+- [Fresh Lemonade](https://images.unsplash.com/photo-1621263764928-df1444c5e859?auto=format&fit=crop&w=700&q=80)
+- [Bottled Water](https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=700&q=80)

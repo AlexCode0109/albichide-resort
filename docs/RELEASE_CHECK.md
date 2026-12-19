@@ -1,10 +1,10 @@
-# Albichide v1.8.7 release verification
+# Albichide v1.8.8 release verification
 
 | Area | Verified |
 | --- | --- |
-| GitHub baseline | The table-booking branch starts from v1.8.5 on GitHub main after PR #5. |
+| GitHub baseline | The poolside bar update starts from main at be88e59. |
 | Archive and source | Package, browser entry point and server report the same version. Release manifest checks the SHA-256 hashes. The ZIP excludes accounts, database files, build caches and environment credentials. |
-| Automated checks | 110 passing checks include password recovery for all account types, availability, capacity, pricing, permissions, deposit expiry, overlaps, group atomicity, stock deductions, sale reversals, receipts and folio splits. |
+| Automated checks | 126 passing checks include password recovery for all account types, availability, capacity, pricing, permissions, deposit expiry, overlaps, group atomicity, stock deductions, sale reversals, receipts and folio splits. |
 | Production settings, local | Fresh owner setup rejects attempts without the setup code. Guests remain scoped to their own stays, and outlet/housekeeping accounts see their own tools. |
 | Full stay, local | Guest booking, pre-arrival, staff price preview, verified deposit, check-in, shop charge, sale retry/reversal, split payments, checkout and maintenance photo ran against SQLite. |
 | Restart and restore, local | Booking, stock and room condition survived server restart and restoration into an unused data folder. Another restore refused to overwrite the folder. Restored accounts signed in again. |

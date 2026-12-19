@@ -1,3 +1,4 @@
+import { openBar, barReview, barQueue } from "./bar.js";
 import { frontDeskGroups, cleaningQueue } from "./operations.js";
 import { MAP_PLACES, renderMapPreview, renderResortMap } from "./resort-map.js";
 import { createResortNavigation, resortSectionForHash } from "./navigation.js";
@@ -10,8 +11,8 @@ import { buildReport, reportAnalytics, reportRange } from "./reports.js";
 import { OUTLETS, DEPARTMENTS, isFrontDesk, isHousekeeping, canRunOutlet, expiryOf, splitShares } from "./workflows.js";
 import { outletWorkspace, productForm, saleForm, reverseForm, amendForm, groupForm, calendarMarkup,
   splitForm, splitSummary, maintenanceMarkup, maintenanceForm, preArrivalForm, formError as errorMarkup } from "./desk-tools.js";
-import { mountResortGallery } from "./resort-gallery.js?v=1.8.7";
-import { RELEASE } from "./release.js?v=1.8.7";
+import { mountResortGallery } from "./resort-gallery.js?v=1.8.8";
+import { RELEASE } from "./release.js?v=1.8.8";
 import {
   renderResort,
   guestHeader,
@@ -64,7 +65,7 @@ let catalogue = { rooms: [], contact: "", cancellationPolicy: "" };
 let souvenirCart = [];
 let souvenirProducts = [];
 let mapCooling;
-let pendingDining = false;
+let pendingDining = false, pendingBar = false;
 let staySearch = defaultStaySearch(),
   availableRoomIds = null,
   searchChecked = false,
@@ -298,6 +299,32 @@ async function showDiningReview(id) {
   const row = reservations.find(item => item.id === id);
   if (row) openDiningDialog("Review table booking", diningReviewForm(row), false);
 }
+async function showBar() {
+  const owner = user?.id;
+  const guest = user?.role === "Guest";
+  const data = await api(guest ? "/state" : "/catalogue/bar");
+  if (user?.id !== owner) return;
+  if (guest) state = data;
+  openBar({ products: guest ? data.catalogues.bar : data.products, guest, staff:staff(),
+    orders:data.barOrders || [], stays:(data.reservations || []).filter(r => r.status === "Checked in"),
+    modal, openModal,
+    signIn() {
+      clearDiningIntent();
+      pendingBooking = null;
+      try { sessionStorage.removeItem("azure-pending-stay"); } catch {}
+      pendingBar = true;
+      modal.close();
+      authTab = "login";
+      location.hash = "signin";
+    },
+    async submit(input) {
+      const order = await post("/outlets/bar/orders", input);
+      if (user?.id === owner) state.barOrders = [order];
+      return order;
+    },
+  });
+}
+
 function openSouvenirCart(mode = "Purchase") {
   const stays = (state?.reservations || []).filter(stay => stay.status === "Checked in");
   if (!souvenirCart.length) {
@@ -437,6 +464,7 @@ function workspaceNav(items) {
   const counts = {
     reservations: { n: state.reservations.filter(stay => !CLOSED.includes(stay.status)).length, label: "open bookings", alert: false },
     payments: { n: (state.paymentRequests || []).filter(p => p.status === "Pending").length, label: "pending payment reviews", alert: true },
+    bar: { n: (state.outlets?.bar?.orders || []).filter(o => o.status === "Pending").length, label: "waiting bar pickups", alert: true },
     restaurant: { n: (state.diningReservations || []).filter(r => r.status === "Pending").length, label: "pending table requests", alert: true },
     rooms: { n: cleaningQueue(state.rooms, state.reservations).length, label: "rooms in cleaning queue", alert: true },
     maintenance: { n: (state.maintenance || []).filter(t => t.status !== "Resolved" && t.priority === "Urgent").length, label: "urgent repair tickets", alert: true },
@@ -543,7 +571,7 @@ function render() {
     : (["reservations", "calendar"].includes(page) ? button("Group booking", "new-group", "", "secondary", "team") : "")
       + button("New reservation", "new-booking", "", "primary", "plus");
   const content = outlet
-    ? (page === "restaurant" ? diningQueue(state.diningReservations || []) : "") + outletWorkspace(page, state)
+    ? (page === "restaurant" ? diningQueue(state.diningReservations || []) : page === "bar" ? barQueue(state.outlets.bar.orders) : "") + outletWorkspace(page, state)
     : {
     calendar: () => calendarMarkup(state, calendarStart),
     maintenance: () => maintenanceMarkup(state),
@@ -1632,6 +1660,7 @@ document.addEventListener("click", async (event) => {
     id = b.dataset.id;
   try {
     if (action === "browse-outlet" && Object.hasOwn(OUTLETS, id)) {
+      if (id === "bar") return await showBar();
       const { products } = await api(`/catalogue/${id}`);
       if (id === "restaurant") {
         openModal("Restaurant", diningPreview(products, { canBook: !staff(), signedIn: Boolean(user) }), true);
@@ -1649,6 +1678,12 @@ document.addEventListener("click", async (event) => {
         user,
         orders: state?.souvenirOrders || [],
       }), true);
+    }
+    if (action === "bar-review") {
+      const orders = staff() ? state.outlets?.bar?.orders : state.barOrders;
+      const order = orders?.find(o => o.id === id && o.status === "Pending");
+      if (!order) throw Error("This pickup is no longer pending.");
+      openModal("Review bar pickup", barReview(order,staff()));
     }
     if (action === "dining-book") showDiningBooking();
     if (action === "dining-staff-new" && canRunOutlet(user, "restaurant")) {
@@ -2106,6 +2141,13 @@ document.addEventListener("submit", async (event) => {
   const box = form.querySelector(".form-error");
   if (box) box.hidden = true;
   try {
+    if (form.id === "bar-review") {
+      const status = submit.value;
+      await change("/outlets/bar/orders/" + form.dataset.id, {
+        status, confirmed:input.payment === "on", ageVerified:input.age === "on"
+      }, status === "Collected" ? "Pickup recorded." : "Pickup cancelled. Stock restored.");
+      return;
+    }
     if (form.id === "dining-booking-form") {
       if (form.dataset.staff === "true") {
         await change("/dining/reservations", { ...input, requestId: form.dataset.request }, "Table reservation saved.");
@@ -2210,6 +2252,10 @@ document.addEventListener("submit", async (event) => {
       page = ["reservations", "payments"].includes(page) ? page : "dashboard";
       history.replaceState(null, "", "#" + page);
       await refresh();
+      if (pendingBar) {
+        pendingBar = false;
+        if (user.role === "Guest" && !pendingBooking && !pendingDining) await showBar();
+      }
       if (pendingDining) {
         clearDiningIntent();
         if (user.role === "Guest") showDiningBooking();
@@ -2465,7 +2511,7 @@ setInterval(() => {
   if (
     user &&
     !modal.open &&
-    Date.now() - lastRefresh >= (["rooms", "stays", "calendar", "maintenance"].includes(page) ? 7000 : 29500) &&
+    Date.now() - lastRefresh >= (["rooms", "stays", "calendar", "maintenance", "bar"].includes(page) ? 7000 : 29500) &&
     document.visibilityState === "visible" &&
     !document.activeElement?.matches("input,select,textarea") &&
     !document.querySelector("form[data-dirty=true]")

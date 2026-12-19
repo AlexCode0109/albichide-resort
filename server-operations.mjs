@@ -1,3 +1,4 @@
+import { seedBar, submitBarOrder, resolveBarOrder } from "./server-bar.mjs";
 import { createReadStream } from "node:fs";
 import { mkdir, readdir, rename, rm } from "node:fs/promises";
 import path from "node:path";
@@ -45,6 +46,7 @@ export function openOperations({ db, dataDir, load, transaction, body, json, own
   }
 
   function seedOutlets(state) {
+    seedBar(state);
     const souvenir = work.outletState(state, "souvenir");
     if (!souvenir.initialized) {
       souvenir.products.push(...DEFAULT_SOUVENIRS.filter(item => !souvenir.products.some(product => product.id === item.id))
@@ -58,7 +60,7 @@ export function openOperations({ db, dataDir, load, transaction, body, json, own
   function visibleProducts(state, id) {
     return work.outletState(seedOutlets(state), id).products.filter(item => item.active)
       .map(({ id: productId, name, price, stock, description, category, status, images }) =>
-        ({ id: productId, name, price, available: stock > 0 && status !== "Unavailable" &&
+        ({ id: productId, name, price, ...(id === "bar" ? { stock } : {}), available: stock > 0 && status !== "Unavailable" &&
           status !== "Reserved" && status !== "Packed", description, category,
           status: status || (stock > 0 ? "Available" : "Unavailable"), images: images || [] }));
   }
@@ -98,6 +100,18 @@ export function openOperations({ db, dataDir, load, transaction, body, json, own
       audit(user, "Downloaded backup", path.basename(file));
       res.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Disposition": `attachment; filename="${path.basename(file)}"`, "Cache-Control": "no-store" });
       createReadStream(file).on("error", () => res.destroy()).pipe(res);
+      return true;
+    }
+
+    const barRoute = /^\/api\/outlets\/bar\/orders(?:\/([a-f0-9-]{36}))?$/.exec(route);
+    if (barRoute && method === "POST") {
+      const id = barRoute[1];
+      const input = await body(req);
+      requireAccess(id ? work.canRunOutlet(user, "bar") || (user.role === "Guest" && input.status === "Cancelled")
+        : user.role === "Guest");
+      const order = transaction(user, id ? (input.status === "Cancelled" ? "Cancelled bar pickup" : "Collected bar pickup") : "Requested bar pickup",
+        state => id ? resolveBarOrder(state, user, id, input) : submitBarOrder(state, user, input));
+      json(res, 200, order);
       return true;
     }
 

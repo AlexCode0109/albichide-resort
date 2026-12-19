@@ -180,7 +180,7 @@ export function recordSale(state, id, input, now = today()) {
   if (existing) return existing;
   const product = outlet.products.find(item => item.id === input.productId && item.active);
   const quantity = Number(input.quantity);
-  if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 100 || quantity > product.stock)
+  if (!product || (id === "bar" && product.status && product.status !== "Available") || !Number.isInteger(quantity) || quantity < 1 || quantity > 100 || quantity > product.stock)
     throw Error("Choose an available product and quantity.");
   if (round(Number(input.expectedPrice)) !== product.price) throw Error("Price changed. Reopen the sale and confirm the current amount.");
   if (!["Cash", "Room charge"].includes(input.method)) throw Error("Choose cash or charge to room.");

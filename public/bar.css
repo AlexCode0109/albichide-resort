@@ -1,0 +1,56 @@
+/* Coastline's green and sand menu, scoped to the resort dialog. */
+#modal.bar-dialog {width:min(1050px,calc(100vw - 24px))}
+.bar-shop {--bar-green:#1d6257;--bar-sand:#f7f5ef;color:var(--ink)}
+.bar-shop [hidden] {display:none}
+.bar-hero {display:flex;align-items:end;min-height:185px;padding:clamp(16px,3vw,32px);
+  background:linear-gradient(90deg,#09251feb,#09251f48),url("assets/map-bar.jpg") center 52%/cover;
+  border-radius:10px;color:var(--bar-sand)}
+.bar-hero h3 {font:normal clamp(1.8rem,4vw,3rem)/1.05 var(--serif,serif);color:inherit;margin:0}
+.bar-hero p {margin:8px 0 0;color:inherit}
+.bar-tools {display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-block:20px 12px}
+.bar-tools > * {width:100%;min-width:0}
+.bar-filters,.bar-step,.bar-dock,.bar-lines>div,.bar-queue article,.bar-history {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bar-filters button,.bar-step button {background:transparent;color:var(--ink);border:1px solid var(--border);border-radius:24px;
+ padding:8px 14px;font:inherit;font-size:.88rem;min-height:42px;cursor:pointer}
+.bar-filters button[aria-pressed=true],.bar-step button:hover {background:var(--bar-green);color:white}
+.bar-step {justify-content:space-between;margin-top:10px}
+.bar-step button {width:44px;height:44px;padding:0;font-size:1.25rem}
+.bar-step button:disabled {opacity:.45;cursor:default}
+.bar-count,.bar-grid p,.bar-ticket p,.bar-grid small {color:var(--muted);font-size:.88rem;margin:6px 0}
+.bar-count {margin-block:14px}
+.bar-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr));gap:16px}
+.bar-grid article {border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--paper);display:flex;flex-direction:column}
+.bar-grid img {width:100%;aspect-ratio:1.42;object-fit:cover;display:block}
+.bar-grid article>div {display:flex;flex:1;flex-direction:column;padding:14px;overflow-wrap:anywhere}
+.bar-grid h3 {margin:0;font-size:1.08rem;color:var(--ink)}
+.bar-grid p {margin-bottom:16px}
+.bar-grid article>div>strong {margin-top:auto}
+.bar-grid .btn,.bar-empty {margin-top:10px;min-height:44px}
+.bar-empty {color:var(--muted);padding-top:10px}
+.bar-dock,.bar-lines>div,.bar-queue article,.bar-history {justify-content:space-between;padding:14px 0;border-top:1px solid var(--border)}
+.bar-dock {position:sticky;bottom:0;background:var(--surface);box-shadow:0 24px var(--surface);margin-top:14px}
+.bar-cart label {display:block;margin-top:20px}
+.bar-cart .bar-age {display:flex;gap:10px;align-items:center}
+.bar-age input {width:20px;height:20px;flex:none}
+.bar-error {color:var(--ink);font-weight:700}
+.bar-queue {padding:18px}
+.bar-ticket {margin:10px 0;overflow-wrap:anywhere}
+.bar-history {border-top:none}
+@media(max-width:580px){
+ .bar-tools {grid-template-columns:1fr}
+ .bar-hero {min-height:142px}
+ .bar-grid {gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bar-grid article>div {padding:10px}
+ .bar-grid .btn {padding-inline:4px;font-size:.83rem}
+ .bar-grid .bar-step {gap:2px}
+ .bar-dock .btn {flex:auto}
+}
+@media(max-width:385px){.bar-grid {grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){
+ .bar-cart:not([hidden]),.bar-dock:not([hidden]) {animation:bar-in .18s ease-out}
+ @keyframes bar-in {from {transform:translateY(6px);opacity:0}}
+}
+
+@media(min-width:1080px){.compact-resort .experience-grid {grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:681px) and (max-width:1079px){.compact-resort .experience-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.compact-resort .experience-grid {grid-template-columns:1fr}}

@@ -16,12 +16,12 @@ export function outletWorkspace(id, state) {
     ${data.products.length ? `<div class="table-scroll souvenir-table-scroll"><table class="souvenir-admin-table"><thead><tr><th>Product & photos</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
     <tbody>${data.products.map(item => {
       const photos = souvenirPhotos(item);
-      const status = item.status || (item.active && item.stock ? "Available" : "Unavailable");
+      const status = id === "bar" && !item.stock ? "Sold out" : item.status || (item.active && item.stock ? "Available" : "Unavailable");
       return `<tr><td><div class="souvenir-item-cell">${photos.length ? `<div class="staff-souvenir-gallery" data-souvenir-gallery="0">${photos.map((photo, index) =>
         `<img class="souvenir-item-image gallery-slide ${index ? "" : "active"}" src="${e(photo)}" alt="${e(item.name)}" width="220" height="180" loading="lazy" decoding="async">`).join("")}${photos.length > 1 ? `<div class="gallery-controls"><button type="button" data-action="souvenir-slide" data-souvenir-slide="-1" data-id="${e(item.id)}" aria-label="Previous photo">‹</button><span>More photos · ${photos.length}</span><button type="button" data-action="souvenir-slide" data-souvenir-slide="1" data-id="${e(item.id)}" aria-label="Next photo">›</button></div>` : ""}</div>` : ""}
         <span><strong>${e(item.name)}</strong><small>${item.active ? e(item.category || item.description) : "Hidden from guests"}</small></span></div></td>
         <td>${money(item.price)}</td><td><strong>${item.stock}</strong></td><td><span class="product-status ${status === "Available" ? "available" : "unavailable"}">${e(status)}</span></td><td><div class="outlet-actions">${action("Edit", "outlet-product", item.id)}
-        ${item.active && item.stock ? action("Record sale", "outlet-sale", item.id) : ""}</div></td></tr>`;
+        ${item.active && item.stock && (id !== "bar" || status === "Available") ? action("Record sale", "outlet-sale", item.id) : ""}</div></td></tr>`;
     }).join("")}</tbody></table></div>` : '<p class="operation-empty">Add an item to start taking sales at this outlet.</p>'}
   </section>
   ${id === "souvenir" && data.orders?.length ? `<section class="card">

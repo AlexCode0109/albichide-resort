@@ -244,7 +244,7 @@ function visibleState(user) {
       ids.has(p.reservationId),
     );
     const { rooms, settings, reservations, paymentRequests } = state;
-    return { rooms, settings, reservations, paymentRequests, preference, catalogues: outlets, souvenirOrders, diningReservations: visibleDiningReservations(state, user) };
+    return { rooms, settings, reservations, paymentRequests, preference, catalogues: outlets, barOrders: state.outlets.bar.orders.filter(o => o.userId === user.id).slice(-10), souvenirOrders, diningReservations: visibleDiningReservations(state, user) };
   }
   if (!work.isFrontDesk(user)) {
     const accepted = Object.keys(work.OUTLETS).filter(id => work.canRunOutlet(user, id));
