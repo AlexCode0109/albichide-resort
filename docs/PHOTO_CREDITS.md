@@ -5,14 +5,7 @@
 Illustrative high-resolution photographs sourced from [Unsplash](https://unsplash.com) (free Unsplash License) and bundled locally in responsive JPEG sizes. Verify all amenities, views, bed counts and locations before using these images for a live commercial listing. The clickable resort map background (`public/assets/grounds.webp`) remains an illustrative site plan, not a survey.
 
 ### Arrival, carousel & resort spaces
-- **Arrival walkway** (`arrival.jpg`, `arrival-mobile.jpg`): Khoi Nguyen — [Unsplash](https://images.unsplash.com/photo-1785230983264-6d404353d970)
-- **Hero — Beachfront infinity pool** (`guest-slides/resort-*`): Long Chung — [Unsplash](https://images.unsplash.com/photo-1769149255670-aa0ad6428dd6)
-- **Hero — Resort lobby** (`guest-slides/reception-*`): HsinKai Tai — [Unsplash](https://images.unsplash.com/photo-1761501989065-7c98a5d1f773)
-- **Hero — Pool deck loungers** (`guest-slides/pool-*`): Sasha Kaunas — [Unsplash](https://images.unsplash.com/photo-1582719508461-905c673771fd)
-- **Pool & garden** (`pool*.jpg`): Phanoth DYNA — [Unsplash](https://images.unsplash.com/photo-1766302524641-0961724b1781)
-- **Reception desk** (`map-reception*.jpg`): Aalo Lens — [Unsplash](https://images.unsplash.com/photo-1758448093806-88b2089068ab)
-- **Garden & ocean dining** (`map-restaurant*.jpg`): MiguelPhoto — [Unsplash](https://images.unsplash.com/photo-1729655472948-f1c565d4864c)
-- **Poolside beach bar** (`map-bar*.jpg`): Michael Navarro — [Unsplash](https://images.unsplash.com/photo-1792412437265-7d80a010d51e)
+- **Arrival walkway, hero carousel, pool deck, poolside reception pavilion, botanical restaurant & bar** (`arrival*.jpg`, `guest-slides/*`, `pool*.jpg`, `map-reception*.jpg`, `map-restaurant*.jpg`, `map-bar*.jpg`): Supplied from the owner's **Albichide Photos** collection (resized locally into responsive JPEG derivatives).
 - **Souvenir boutique** (`map-shop*.jpg`): Samuel Isaacs — [Unsplash](https://images.unsplash.com/photo-1673168551810-5b35fc903675)
 
 ### Room categories (`room-views/` and paired room thumbnails)
