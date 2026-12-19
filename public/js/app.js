@@ -405,7 +405,7 @@ function renderSetup() {
       <label>Email address<input name="email" type="email" required maxlength="150" autocomplete="username"></label>
       <label>Password <small>At least 10 characters</small><input name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
       ${showPassword}
-      ${ownerSetupCodeRequired ? '<label>Owner setup code<input name="ownerSetupCode" type="password" maxlength="200" required autocomplete="off"></label>' : ""}
+      ${ownerSetupCodeRequired ? '<label>Owner setup code<input name="ownerSetupCode" type="password" maxlength="200" required autocomplete="off"></label><label class="checkbox-label password-visibility"><input type="checkbox" data-show-target="ownerSetupCode"> Show setup code</label>' : ""}
       <button class="btn primary full" type="submit">Create administrator account</button>
     </form>`,
   });
@@ -2336,6 +2336,11 @@ document.addEventListener("change", event => {
     for (const field of event.target.form.querySelectorAll('input[autocomplete="current-password"], input[autocomplete="new-password"]')) {
       field.type = event.target.checked ? "text" : "password";
     }
+    return;
+  }
+  if (event.target.matches("input[data-show-target]")) {
+    const field = event.target.form?.elements[event.target.dataset.showTarget];
+    if (field) field.type = event.target.checked ? "text" : "password";
     return;
   }
   if (event.target.id !== "room-style") return;

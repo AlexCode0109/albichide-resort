@@ -1,15 +1,46 @@
 # Photo credits
 
-## Coastal edition
+## Resort, rooms, venues and dining photography
 
-The new resort images are AI-generated illustrations guided by the supplied references. They depict an imagined property and guests. The map is an illustration, not a survey. Verify all amenities, views, bed counts and locations before using these images in a real listing.
+Illustrative high-resolution photographs sourced from [Unsplash](https://unsplash.com) (free Unsplash License) and bundled locally in responsive JPEG sizes. Verify all amenities, views, bed counts and locations before using these images for a live commercial listing. The clickable resort map background (`public/assets/grounds.webp`) remains an illustrative site plan, not a survey.
 
-- The sign-in, registration and recovery screens use the shaded walkway in `public/assets/arrival.jpg` and its mobile version.
-- The guest carousel in `public/assets/guest-slides/` shows the beachfront grounds, reception and family swimming. Portrait compositions are provided for phones.
-- The guest cards, outlet screens, dashboard and location previews share the pool, reception, bar, restaurant and souvenir shop scenes. The clickable labels on `public/assets/grounds.webp` are rendered by the site.
-- Each room type has separate air-conditioned and fan-cooled illustrations in `public/assets/room-views/`. Booking, room management and the map use the same cooling-specific files. The paired gallery images are smaller versions of those scenes.
+### Arrival, carousel & resort spaces
+- **Arrival walkway** (`arrival.jpg`, `arrival-mobile.jpg`): Khoi Nguyen — [Unsplash](https://images.unsplash.com/photo-1785230983264-6d404353d970)
+- **Hero — Beachfront infinity pool** (`guest-slides/resort-*`): Long Chung — [Unsplash](https://images.unsplash.com/photo-1769149255670-aa0ad6428dd6)
+- **Hero — Resort lobby** (`guest-slides/reception-*`): HsinKai Tai — [Unsplash](https://images.unsplash.com/photo-1761501989065-7c98a5d1f773)
+- **Hero — Pool deck loungers** (`guest-slides/pool-*`): Sasha Kaunas — [Unsplash](https://images.unsplash.com/photo-1582719508461-905c673771fd)
+- **Pool & garden** (`pool*.jpg`): Phanoth DYNA — [Unsplash](https://images.unsplash.com/photo-1766302524641-0961724b1781)
+- **Reception desk** (`map-reception*.jpg`): Aalo Lens — [Unsplash](https://images.unsplash.com/photo-1758448093806-88b2089068ab)
+- **Garden & ocean dining** (`map-restaurant*.jpg`): MiguelPhoto — [Unsplash](https://images.unsplash.com/photo-1729655472948-f1c565d4864c)
+- **Poolside beach bar** (`map-bar*.jpg`): Michael Navarro — [Unsplash](https://images.unsplash.com/photo-1792412437265-7d80a010d51e)
+- **Souvenir boutique** (`map-shop*.jpg`): Samuel Isaacs — [Unsplash](https://images.unsplash.com/photo-1673168551810-5b35fc903675)
 
-The sample dish images in `public/assets/menu/` are generated illustrations. The tote, hat, mug and eight magnet product photos are included from the team's [merged souvenir PR](https://github.com/AlexCode0109/albichide-resort/pull/1).
+### Room categories (`room-views/` and paired room thumbnails)
+- **Single (Air-conditioned)** (`single-ac`, `single-wide`): ubeyonroad — [Unsplash](https://images.unsplash.com/photo-1759264244764-2cb80f1a67bd)
+- **Single (Non air-conditioned)** (`single-fan`, `single`): SR LEE — [Unsplash](https://images.unsplash.com/photo-1765464184843-105e144bd54b)
+- **Double (Air-conditioned)** (`double-ac`, `double-wide`): visualsofdana — [Unsplash](https://images.unsplash.com/photo-1611892440504-42a792e24d32)
+- **Double (Non air-conditioned)** (`double-fan`, `double`): Didi Paul — [Unsplash](https://images.unsplash.com/photo-1737531049186-a20c1f203f50)
+- **Family (Air-conditioned)** (`family-ac`, `family-wide`): oning — [Unsplash](https://images.unsplash.com/photo-1648383228240-6ed939727ad6)
+- **Family (Non air-conditioned)** (`family-fan`, `family`): Huy Nguyen — [Unsplash](https://images.unsplash.com/photo-1718071215606-ea8d309dcec8)
+- **Multi-bed (Air-conditioned)** (`company-ac`, `company-wide`): Zoshua Colah — [Unsplash](https://images.unsplash.com/photo-1709805619372-40de3f158e83)
+- **Multi-bed (Non air-conditioned)** (`company-fan`, `company`): Nicate Lee — [Unsplash](https://images.unsplash.com/photo-1520277739336-7bf67edfa768)
+
+### Sample restaurant menu (`public/assets/menu/`)
+- **Truffle Wild Mushroom Velouté**: Adéla Dvořáková — [Unsplash](https://images.unsplash.com/photo-1759689975439-58c8327761e0)
+- **Crispy Calamari**: Lee Milo — [Unsplash](https://images.unsplash.com/photo-1762305195844-94479ea6aca4)
+- **Herb-Crusted Pan-Seared Salmon**: Caroline Attwood — [Unsplash](https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2)
+- **Slow-Braised Beef Caldereta**: Michael Uebler — [Unsplash](https://images.unsplash.com/photo-1551889579-8acb3f14a917)
+- **Chargrilled Chicken Inasal Duo**: Mohammad Fahim — [Unsplash](https://images.unsplash.com/photo-1772693471187-6e7d364f99ee)
+- **Albichide Coastal Seafood Boodle**: Vitalii Kyktov — [Unsplash](https://images.unsplash.com/photo-1765100479761-2359e22fbe16)
+- **Crispy Pata & Pinakbet Feast**: Zion C — [Unsplash](https://images.unsplash.com/photo-1785735011447-9942c0ba0b13)
+- **Garlic Butter Tiger Prawns**: gabbiistudios — [Unsplash](https://images.unsplash.com/photo-1788462613187-b10c1ac2ea60)
+- **Botanical Mango Panna Cotta**: You Le — [Unsplash](https://images.unsplash.com/photo-1767429013015-8ea007ccf002)
+- **Artisanal Halo-Halo Tower**: Lee Milo — [Unsplash](https://images.unsplash.com/photo-1768204045978-15bb4797f29c)
+- **Calamansi Lemongrass Cooler**: Rajasekhar R — [Unsplash](https://images.unsplash.com/photo-1651993737174-6890c1daef5b)
+- **Canopy Sunset Sangria Pitcher**: Aurora Song — [Unsplash](https://images.unsplash.com/photo-1781448631890-84fcfd6caecd)
+
+### Souvenir Shop & Fonts
+The tote, hat, mug and eight magnet product photos are included from the team's [merged souvenir PR](https://github.com/AlexCode0109/albichide-resort/pull/1).
 
 Cormorant Garamond and Manrope are bundled from Google Fonts under the SIL Open Font License. Their license files are included in `public/assets/fonts/`.
 
@@ -18,7 +49,7 @@ Cormorant Garamond and Manrope are bundled from Google Fonts under the SIL Open 
 Illustrative Unsplash photographs stored locally. The menu and starting quantities come from the bar team’s RESORT_BAR.sql.
 
 - [Classic Vodka](https://images.unsplash.com/photo-1605270012917-bf157c5a9541?auto=format&fit=crop&w=700&q=80)
-- [Aged Dark Rum](https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=700&q=80)
+- [Aged Dark Rum](https://images.unsplash.com/photo-1556679343-c730c1976bc?auto=format&fit=crop&w=700&q=80)
 - [Local Pale Beer](https://images.unsplash.com/photo-1535958636474-b021ee887b13?auto=format&fit=crop&w=700&q=80)
 - [Premium Lager](https://images.unsplash.com/photo-1608270586620-248524c67de9?auto=format&fit=crop&w=700&q=80)
 - [House Red Wine](https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=700&q=80)

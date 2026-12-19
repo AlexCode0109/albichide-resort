@@ -256,7 +256,10 @@
   padding: 11px 13px;
 }
 .auth-form-wrap #auth-form input[aria-invalid=true] { border-color: #a43345; }
-.auth-form-wrap #auth-form input:focus { outline: 2px solid var(--copper); outline-offset: 1px; }
+.auth-form-wrap #auth-form input:not([type="checkbox"]):focus { outline: 2px solid var(--teal); outline-offset: 1px; }
+.auth-form-wrap #auth-form input[type="checkbox"] { width: 17px; height: 17px; min-height: 0; align-self: center; }
+.auth-form-wrap #auth-form input[type="checkbox"]:focus { outline: none; }
+.auth-form-wrap #auth-form input[type="checkbox"]:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; border-radius: 3px; }
 .auth-form-wrap #auth-form > .btn { margin-top: 5px; min-height: 50px; }
 .auth-switch {
   display: flex;
