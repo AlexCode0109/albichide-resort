@@ -173,7 +173,7 @@ html:not([data-theme=dark]) :is(.auth-layout,.app-shell:has(.operations-view)) {
 .operations-view .next-step .btn { border-color: var(--muted); }
 .operations-view .chart-total { font-family: var(--sans); font-weight: 600; }
 .operations-view .chart-total span { font-weight: 400; }
-.operations-view .room-snapshot .occupancy-ring { background: conic-gradient(#569885 calc(var(--occupancy)*1%),var(--surface-soft) 0); }
+.operations-view .room-snapshot .occupancy-ring { background: conic-gradient(var(--teal) var(--occupancy),var(--surface-soft) 0); }
 .operations-view .room-snapshot .occupancy-ring > span { background: var(--surface); }
 
 /* The lobby photo anchors sign-in, registration and first-time setup. */

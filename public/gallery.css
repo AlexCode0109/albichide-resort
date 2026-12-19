@@ -85,11 +85,11 @@
   inset: auto 0 2px;
   height: 1px;
   background: currentColor;
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform .22s ease-out;
+  transform: translateY(3px) scale(.97);
+  opacity:0;
+  transition: transform .22s ease-out, opacity .2s;
 }
-.resort-header .resort-navigation > :is(button,a):is([aria-current],:hover,:focus-visible)::after { transform: scaleX(1); }
+.resort-header .resort-navigation > :is(button,a):is([aria-current],:hover,:focus-visible)::after { transform: none;opacity:1; }
 .resort-header .resort-navigation > :is(button,a):is([aria-current],:hover,:focus-visible) { color: inherit; }
 .resort-header :focus-visible, .arrival-scene :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .resort-header .theme-toggle, .resort-menu, .guest-access {
@@ -112,7 +112,7 @@
 .resort-menu, .resort-menu[aria-expanded=false] .close, .resort-menu[aria-expanded=true] .menu { display: none; }
 .resort-header-actions { margin-left: 0; gap: 13px; }
 .resort-header-actions > :is(button,a):hover, .resort-menu:hover { background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; }
-.resort-header-actions > :active { transform: scale(.97); }
+
 
 /* Text and controls stay in place as the photos change. */
 .arrival-scene {
@@ -187,10 +187,10 @@
 }
 .scene-controls button:first-of-type svg { transform: rotate(180deg); }
 .scene-controls button:hover, .explore-stays:hover svg { color: #193c32; background: #fffef8; }
-.scene-controls button:active { transform: scale(.95); }
+
 .scene-index { display: flex; align-items: center; gap: 14px; margin-right: 14px; font: 600 .84rem var(--sans); font-variant-numeric: tabular-nums; }
-.scene-index i { width: 90px; height: 2px; background: #ffffff57; }
-.scene-progress { display: block; height: 100%; background: #f4d599; transform-origin: left; transform: scaleX(0); }
+.scene-index i { overflow:hidden; width: 90px; height: 2px; background: #ffffff57; }
+.scene-progress { display: block; height: 100%; background: #f4d599; transform-origin: left; transform: translateX(-100%); }
 
 /* Native controls remain focusable and keep the platform date picker. */
 .stay-planner { margin-top: calc(-1 * var(--dock-space)); position: relative; display: flow-root; }
@@ -286,8 +286,8 @@
 .compact-resort .experience-card > div { padding: 22px 0 0; flex: 1; display: flex; flex-direction: column; align-items: start; }
 .compact-resort .experience-card h3, .compact-resort .visit-note h3 { font-size: 2rem; font-weight: 500; }
 .compact-resort .experience-card p { max-width: 39ch; line-height: 1.6; margin-bottom: 12px; font-size: .97rem; }
-.compact-resort .experience-card button { margin-top: auto; padding: 6px 0; min-height: 44px; border: 0; border-bottom: 1px solid; border-radius: 0; }
-.compact-resort .experience-card button::after { content: "↗"; margin-left: 10px; }
+.compact-resort .experience-card > div button { margin-top: auto; padding: 6px 0; min-height: 44px; border: 0; border-bottom: 1px solid; border-radius: 0; }
+.compact-resort .experience-card > div button::after { content: "↗"; margin-left: 10px; }
 .compact-resort .visit-note { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--border); }
 .compact-resort .compact-policies { margin: 44px var(--edge); gap: 4vw; }
 .compact-policies summary { padding-block: 16px; font-size: .98rem; }

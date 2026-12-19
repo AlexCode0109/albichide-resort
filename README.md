@@ -1,4 +1,4 @@
-# Albichide Resort v1.8.8 · UI refresh
+# Albichide Resort v1.8.9 · UI refresh
 
 Albichide manages a pool resort with a public website, a guest account area, and a staff workspace. Four room types, a shared SQLite database, and light and dark themes ship with the project. The initial room catalogue has 12 rooms. Review their prices before accepting bookings.
 

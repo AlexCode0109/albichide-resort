@@ -1,4 +1,5 @@
 // Adapted from the bar team's Coastline menu, search, sorting and cart.
+import { slide } from "./motion.js";
 import { money, round } from "./domain.js";
 import { escapeHtml as e } from "./resort-extras.js";
 
@@ -119,10 +120,12 @@ export function openBar({products, guest, staff, stays, orders, modal, openModal
       renderProducts();
       renderCart();
       const target = [...find(reviewing?".bar-cart":".bar-menu").querySelectorAll("[data-delta]")].filter(el=>el.dataset.id===id && !el.disabled);
+      slide(target[0]?.closest(".bar-step")?.querySelector("strong"),Number(b.dataset.delta));
       (target.find(el=>el.dataset.delta===b.dataset.delta)||target[0]||checkout).focus({preventScroll:true});
     } else if (b.hasAttribute("data-back") || (b===checkout && !reviewing)) {
       reviewing = b===checkout;
       renderCart();
+      slide(find(reviewing ? ".bar-cart" : ".bar-menu"),reviewing ? 1 : -1);
       modal.scrollTop = 0;
       (reviewing ? find("[data-back]") : searchInput).focus({preventScroll:true});
     } else if (b===checkout) {

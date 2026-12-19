@@ -73,7 +73,7 @@ export function mountResortGallery(root, { photo = 0 } = {}) {
     stopTimer();
     if (!canRotate()) return;
     warmup = setTimeout(() => load((current + 1) % images.length), slideInterval / 2);
-    countdown = progress.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
+    countdown = progress.animate([{ transform: "translateX(-100%)" }, { transform: "translateX(0)" }], {
       duration: slideInterval, fill: "forwards",
     });
     timer = setTimeout(() => {
@@ -85,18 +85,31 @@ export function mountResortGallery(root, { photo = 0 } = {}) {
     }, slideInterval);
   }
 
-  function advance(step) {
+  let movement = [];
+  function advance(step, initial = false) {
     const next = load((current + step + photos.length) % photos.length);
     if (!next.complete || !next.naturalWidth) {
       if (!next.complete) {
         const origin = current;
         next.addEventListener("load", () => {
-          if (current === origin && root.isConnected) { advance(step); schedule(); }
+          if (current === origin && root.isConnected) { advance(step, initial); schedule(); }
         }, { once:true, signal: events.signal });
       }
       return;
     }
-    images[current].setAttribute("aria-hidden", "true");
+    const previous = images[current];
+    movement.forEach(animation => animation.cancel());
+    movement = [];
+    if (!initial && !motion.matches && previous !== next) {
+      const distance = Math.sign(step) * 100;
+      const options = { duration: 540, easing: "cubic-bezier(.25,.75,.25,1)" };
+      movement = [
+        previous.animate([{ transform:"translateX(0)", opacity:1 },
+          { transform:`translateX(${-distance}%)`, opacity:1 }], options),
+        next.animate([{ transform:`translateX(${distance}%)` }, { transform:"translateX(0)" }], options),
+      ];
+    }
+    previous.setAttribute("aria-hidden", "true");
     current = (current + step + photos.length) % photos.length;
     images[current].setAttribute("aria-hidden", "false");
     root.dataset.currentPhoto = String(current);
@@ -108,7 +121,7 @@ export function mountResortGallery(root, { photo = 0 } = {}) {
     advance(step);
     schedule();
   }
-  advance(Number.isInteger(photo) && photo >= 0 && photo < photos.length ? photo : 0);
+  advance(Number.isInteger(photo) && photo >= 0 && photo < photos.length ? photo : 0, true);
   const visibility = new IntersectionObserver(([entry]) => {
     inView = entry.intersectionRatio >= .25;
     schedule();

@@ -17,13 +17,11 @@
   .is-entering [data-enter] h1 { animation-delay: .08s; }
   .is-entering [data-enter] .explore-stays { animation-delay: .18s; }
   .is-entering .booking-dock { animation: pool-rise .62s .16s cubic-bezier(.2,.7,.2,1) backwards; }
-  .scene-photos img { transition: opacity 620ms ease; }
   .is-entering .scene-photos { animation: photo-appear 460ms cubic-bezier(.2,.7,.2,1); }
   .stay-photo.in-view img, .experience-card.in-view img { animation: photo-appear 500ms cubic-bezier(.2,.7,.2,1); }
   .map-place { transition: translate 140ms cubic-bezier(.2,.7,.2,1); }
   .map-place[aria-pressed="true"] { translate: 0 -2px; }
-  .public-product-gallery .gallery-slide.active,
-  .staff-souvenir-gallery .gallery-slide.active { animation: photo-appear 180ms cubic-bezier(.2,.7,.2,1); }
+
   dialog.restaurant-dialog[open] .dish-grid {
     animation: haven-arrive 220ms 40ms cubic-bezier(.2,.7,.2,1) backwards;
   }
@@ -36,7 +34,7 @@
     to { opacity: 1; transform: translateY(0); }
   }
   @keyframes haven-dialog {
-    from { opacity: .8; transform: translateY(4px) scale(.995); }
+    from { opacity: .8; transform: translateY(4px) scale(.97); }
     to { opacity: 1; transform: translateY(0) scale(1); }
   }
   /* Only portal changes animate; typing and data refreshes never replay it. */

@@ -1,6 +1,6 @@
 import { money, today, shiftDate, nights } from "./domain.js";
 import { photoSources } from "./photos.js";
-import { renderResortGallery } from "./resort-gallery.js?v=1.8.8";
+import { renderResortGallery } from "./resort-gallery.js?v=1.8.9";
 
 import { experiencesMarkup, galleryMarkup, roomPhotoFile } from "./resort-extras.js";
 
@@ -175,7 +175,10 @@ export function guestHeader({ user, themeButton, active = "resort" }) {
       ${user ? `<a href="#${employee ? "dashboard" : "reservations"}" ${active === "reservations" ? 'aria-current="page"' : ""}>${employee ? "Workspace" : "My stays"}</a>${!employee ? `<a href="#payments" ${active === "payments" ? 'aria-current="page"' : ""}>Payments</a>` : ""}` : ""}
     </nav>
     <div class="resort-header-actions">${themeButton}${user
-      ? `<button class="guest-access" data-action="account" aria-label="Open account menu">${symbol("user")}<span>${escape(user.name.split(" ")[0])}</span></button>`
+      ? `<details class="quick-menu"><summary class="guest-access" aria-label="Account menu">${symbol("user")}<span>${escape(user.name.split(" ")[0])}</span></summary>
+      <div><button data-action="account">Account settings</button>
+      ${employee ? '<a href="#dashboard">Workspace</a>' : '<a href="#reservations">My stays</a><button data-action="dining-list">My table bookings</button><a href="#payments">Payments</a>'}
+      <button data-action="logout">Sign out</button></div></details>`
       : `<a class="guest-access" href="#signin">${symbol("user")}Sign in</a>`}
     </div>
   </header>`;

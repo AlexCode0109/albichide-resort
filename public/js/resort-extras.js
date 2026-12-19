@@ -55,9 +55,10 @@ export function experiencesMarkup({ location = "", directions = "" } = {}) {
   return `<section class="resort-experiences" id="resort-experiences" aria-labelledby="experiences-title">
     <div class="experiences-heading"><p class="eyebrow">AROUND THE RESORT</p><h2 id="experiences-title">Welcome to Albichide.</h2></div>
     <div class="experience-grid">${cards.map(card => `<article class="experience-card">
-      <img src="assets/${card.photo}"${photoSources("assets/" + card.photo, "(max-width: 680px) 92vw, (max-width: 1800px) 32vw, 550px")} alt="${card.name}" loading="lazy" width="1536" height="1024" decoding="async">
+      <button class="experience-photo" type="button" aria-label="Open ${card.name}" data-action="${card.outlet ? "browse-outlet" : "resort-map"}" data-id="${card.outlet || card.map}">
+      <img src="assets/${card.photo}"${photoSources("assets/" + card.photo, "(max-width: 680px) 92vw, (max-width: 1800px) 32vw, 550px")} alt="${card.name}" loading="lazy" width="1536" height="1024" decoding="async"></button>
       <div><h3>${card.name}</h3><p>${card.copy}</p>
-      <button type="button" class="btn secondary" data-action="${card.outlet ? "browse-outlet" : "resort-map"}" ${card.outlet ? `data-id="${card.outlet}"` : ""}>${card.outlet ? `View ${card.outlet === "souvenir" ? "Souvenir Shop" : card.outlet === "bar" ? "bar menu" : "restaurant"}` : "Explore the resort map"}</button></div>
+      <button type="button" class="btn secondary" data-action="${card.outlet ? "browse-outlet" : "resort-map"}" data-id="${card.outlet || card.map}">${card.outlet ? `View ${card.outlet === "souvenir" ? "Souvenir Shop" : card.outlet === "bar" ? "bar menu" : "restaurant"}` : "Explore the resort map"}</button></div>
     </article>`).join("")}</div>
     <div class="visit-note"><div><h3>Getting here</h3><p>${location ? escapeHtml(location) : "Contact reception for directions and arrival information."}</p></div>
       ${/^https:\/\//i.test(directions) ? `<a class="btn secondary" href="${escapeHtml(directions)}" target="_blank" rel="noopener noreferrer">Open directions</a>` : `<button class="btn secondary" type="button" data-action="guest-help">Contact reception</button>`}

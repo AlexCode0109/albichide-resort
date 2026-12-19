@@ -12,14 +12,14 @@ On compact desktop screens the room grid and contact footer can share the viewpo
 
 `public/motion.css` contains original styles inspired by these public pattern references:
 
-- [Hover.css](https://ianlunn.github.io/Hover/): an underline growing from the center and a restrained button lift.
+- [Hover.css](https://ianlunn.github.io/Hover/): an underline sliding up and a restrained button lift.
 - [Animate.css](https://animate.style/): the idea of short fade/slide entrances and respecting reduced-motion preferences.
 
 Neither library is copied, bundled, fetched from a CDN, or required by this project. There is no extra package to install.
 
 The underline takes 220ms, button transitions 180ms, and dialog entry 180ms. Hover lifts are limited to precise pointing devices. Keyboard focus is visible without hover, and disabled buttons do not lift.
 
-The opening gallery rotates through three locally bundled photos every six seconds. The desktop progress line fills before each change. Guests can also use the previous and next buttons, the Left and Right arrow keys, or a horizontal swipe. A click or swipe starts a new interval. The gallery waits while its controls have keyboard focus, while the tab is hidden, or while the gallery is mostly out of view. Slides crossfade and the selected photo survives background data refreshes. The initial hero copy and booking dock enter once, with a short stagger. Room and experience photos receive a brief entrance when they first enter view.
+The opening gallery rotates through three locally bundled photos every six seconds. The desktop progress line fills before each change. Guests can also use the previous and next buttons, the Left and Right arrow keys, or a horizontal swipe. A click or swipe starts a new interval. The gallery waits while its controls have keyboard focus, while the tab is hidden, or while the gallery is mostly out of view. Slides move horizontally in the direction of travel and the selected photo survives background data refreshes. The initial hero copy and booking dock enter once, with a short stagger. Room and experience photos receive a brief entrance when they first enter view.
 
 `prefers-reduced-motion: reduce` disables automatic slide changes, decorative animations, transitions and smooth scrolling. Both normal and reduced motion were reviewed in the browser.
 
@@ -34,3 +34,11 @@ Changing between the staff workspace and guest resort adds a 240ms fade/5px entr
 Automated checks cover fragment mapping, one active header link, account-tab selection, scroll thresholds, short-page top selection, and footer boundaries. Browser checks cover Contact/Rooms clicks, keyboard Enter, browser Back, preserved guest count, manual upward scrolling, light/dark themes, and a 390px embedded phone layout.
 
 Booking, account permissions, deposits, room availability, payments, and checkout also have server/domain regression checks. See **RELEASE_CHECK.md** for scope and remaining integrations.
+
+## Account menus and staff shortcuts
+
+In v1.8.9, open the name or initials in the header for account shortcuts. Escape returns focus to the trigger. Some guest links move into this menu at narrower widths. The four experience photos open the same destinations as their captions.
+
+The dashboard totals link to rooms, arrivals, departures and billing. Room condition tiles use the existing Manage room dialog. Totals still use the existing front desk and billing data. Color is paired with text and an icon on the totals, and every room includes a written condition.
+
+Shared controls use a 0.97 press scale. Password errors keep their message and focus even with motion disabled. The tilt and custom pointer require a fine pointer with hover support. Expanding sections animate to measured content height, then return to automatic sizing. Theme changes temporarily suppress CSS transitions.

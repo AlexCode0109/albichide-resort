@@ -1,3 +1,4 @@
+import { flagPassword, reveal, slide } from "./motion.js";
 import { openBar, barReview, barQueue } from "./bar.js";
 import { frontDeskGroups, cleaningQueue } from "./operations.js";
 import { MAP_PLACES, renderMapPreview, renderResortMap } from "./resort-map.js";
@@ -11,8 +12,8 @@ import { buildReport, reportAnalytics, reportRange } from "./reports.js";
 import { OUTLETS, DEPARTMENTS, isFrontDesk, isHousekeeping, canRunOutlet, expiryOf, splitShares } from "./workflows.js";
 import { outletWorkspace, productForm, saleForm, reverseForm, amendForm, groupForm, calendarMarkup,
   splitForm, splitSummary, maintenanceMarkup, maintenanceForm, preArrivalForm, formError as errorMarkup } from "./desk-tools.js";
-import { mountResortGallery } from "./resort-gallery.js?v=1.8.8";
-import { RELEASE } from "./release.js?v=1.8.8";
+import { mountResortGallery } from "./resort-gallery.js?v=1.8.9";
+import { RELEASE } from "./release.js?v=1.8.9";
 import {
   renderResort,
   guestHeader,
@@ -239,7 +240,7 @@ async function refresh({background = false} = {}) {
       availableRoomIds = null;
     }
   }
-  if (background && (modal.open || $(".mobile-open, .resort-menu[aria-expanded=true]") || document.activeElement?.matches("input,select,textarea") || document.querySelector("form[data-dirty=true]"))) return;
+  if (background && (modal.open || $(".quick-menu[open]") || $(".mobile-open, .resort-menu[aria-expanded=true]") || document.activeElement?.matches("input,select,textarea") || document.querySelector("form[data-dirty=true]"))) return;
   render();
 }
 async function change(path, data, message, method = "POST") {
@@ -599,7 +600,11 @@ function render() {
         <div class="topbar-right">
           <a class="workspace-resort-link" href="#resort">View resort</a>
           ${button("Help", "help", "", "secondary", "info")}${themeButton()}
-          <button class="avatar small profile-trigger" data-action="account" aria-label="Open account menu" title="Account and sign out">${e(initials(user.name))}</button>
+          <details class="quick-menu"><summary class="avatar small profile-trigger" aria-label="Workspace menu">${e(initials(user.name))}</summary>
+            <div><button data-action="account">Account settings</button>
+              ${isFrontDesk(user) ? '<button data-action="new-booking">New reservation</button><a href="#calendar">Booking calendar</a>' : ""}
+              <button data-action="help">Help</button><button data-action="logout">Sign out</button>
+            </div></details>
         </div>
       </header>
       <main class="main-content${outlet ? " outlet-view" : " operations-view"}" data-page="${e(page)}">
@@ -612,7 +617,10 @@ function render() {
   </div>`;
   prepareForms(app);
   labelTables();
-  if (changedPage) $(".operations-view")?.classList.add("page-arrival");
+  if (changedPage) {
+    $(".main-content").classList.add("page-arrival");
+    reveal($(".main-content"));
+  }
   enterPortal("workspace");
 }
 function renderResortPage() {
@@ -653,6 +661,7 @@ function renderResortPage() {
   disposeResortGallery = mountResortGallery(root.querySelector("[data-resort-gallery]"), {
     photo: Number(previousGallery?.dataset.currentPhoto || 0),
   });
+  if (enteringResort) reveal(root);
   enterPortal("resort");
   resortNavigation = createResortNavigation(root, {
     active: activeResortSection,
@@ -835,6 +844,7 @@ function paintRoomCollection({ animate = false } = {}) {
   }
   nextResults.querySelector(".no-rooms-note")?.classList.toggle("results-entering", animate);
   oldResults.replaceWith(nextResults);
+  if (!animate) reveal($(".compact-resort"));
 }
 async function searchStays(form, { scroll = true, quiet = false, animate = false } = {}) {
   clearTimeout(searchTimer);
@@ -910,13 +920,16 @@ function validateForm(form) {
     if (!validateField(field) && !first) first = field;
   }
   if (first) {
-    first.focus();
+    if (first.matches('input[autocomplete$="password"]')) flagPassword(first);
+    else first.focus();
     return false;
   }
   return true;
 }
 function kpi(label, value, detail, ico, color = "blue") {
-  return `<article class="kpi"><div class="kpi-top"><span>${label}</span><span class="kpi-icon ${color}">${icon(ico)}</span></div><strong>${value}</strong><p>${detail}</p></article>`;
+  const route = page === "dashboard" && ({bed:"rooms",calendar:"stays",key:"stays",wallet:"payments"})[ico];
+  const filter = ico === "calendar" ? "today" : ico === "key" ? "departures" : "all";
+  return `<article class="kpi" data-tone="${color}">${route ? `<a class="metric-link" href="#${route}" data-filter="${filter}" aria-label="View ${e(label.toLowerCase())}"></a>` : ""}<div class="kpi-top"><span>${label}</span><span class="kpi-icon ${color}">${icon(ico)}</span></div><strong>${value}</strong><p>${detail}</p></article>`;
 }
 function shiftTasks() {
   const cleaning = cleaningQueue(state.rooms, state.reservations);
@@ -962,6 +975,14 @@ function dashboard() {
   ${shiftTasks()}
   </div>
   ${setup}
+  <section class="room-board card"><div class="card-heading"><h3>Room conditions</h3><a class="text-link" href="#rooms">Manage rooms</a></div>
+    <div class="room-strip">${state.rooms.map(room => {
+      const busy = active.some(stay => stay.roomId === room.id);
+      const status = busy ? "Occupied" : room.condition;
+      const tone = busy ? "blue" : status === "Ready" ? "green" : status === "Maintenance" ? "red" : "purple";
+      return `<button data-tone="${tone}" data-action="manage-room" data-id="${e(room.id)}"><strong>${e(room.id)}</strong><span>${e(status)}</span></button>`;
+    }).join("")}</div>
+  </section>
   <div class="dashboard-grid">
   <section class="card"><div class="card-heading"><div><h3>Room payments</h3><p>Last 7 days · before refunds</p></div><span class="subtle-tag">PHP</span></div>${collectionChart()}</section>
   <section class="card room-snapshot"><div class="card-heading"><div><h3>Room status</h3><p>${state.rooms.length} rooms at Albichide</p></div><a href="#rooms" class="text-link">View rooms</a></div>
@@ -1644,6 +1665,8 @@ document.addEventListener("click", async (event) => {
     try { dateInput.showPicker(); } catch { /* Native input remains available. */ }
   }
   if ($(".mobile-open") && event.target.closest(".sidebar a, .sidebar [data-action]:not(.close-menu)")) setStaffMenu(false);
+  const deskLink = event.target.closest('a[href="#stays"]');
+  if (deskLink) deskFilter = deskLink.dataset.filter || "all";
   if (event.target.closest('a[href="#rooms"]:not([data-action])')) {
     roomFilter = "All rooms";
     if (page === "rooms") render();
@@ -1705,6 +1728,7 @@ document.addEventListener("click", async (event) => {
       let index = Number(gallery.dataset.souvenirGallery || 0);
       index = (index + Number(b.dataset.souvenirSlide) + slides.length) % slides.length;
       gallery.dataset.souvenirGallery = String(index);
+      slide(slides[index],Number(b.dataset.souvenirSlide));
       slides.forEach((slide, slideIndex) => slide.classList.toggle("active", slideIndex === index));
     }
     if (action === "souvenir-add-cart") {
@@ -1764,7 +1788,15 @@ document.addEventListener("click", async (event) => {
       target?.focus();
       target?.scrollIntoView({block:"center"});
     }
-    if (action === "calendar-week") { calendarStart = id; render(); }
+    if (action === "calendar-week") {
+      const direction = id.localeCompare(calendarStart);
+      const index = [...app.querySelectorAll('[data-action="calendar-week"]')].indexOf(b);
+      calendarStart = id;
+      render();
+      slide($(".day-agenda"),direction);
+      slide($(".booking-calendar"),direction);
+      app.querySelectorAll('[data-action="calendar-week"]')[index]?.focus({preventScroll:true});
+    }
     if (action === "amend") openModal("Edit stay", amendForm(booking(id), state.rooms));
     if (action === "split") openModal("Split room bill", splitForm(booking(id)));
     if (action === "pay-split-share") {
@@ -1823,8 +1855,11 @@ document.addEventListener("click", async (event) => {
       }
     }
     if (action === "desk-filter" && ["all", "today", "departures", "stayovers"].includes(id)) {
+      const tabs = ["all","today","departures","stayovers"];
+      const direction = tabs.indexOf(id) - tabs.indexOf(deskFilter);
       deskFilter = id;
       render();
+      slide($(".main-content > .card"),direction);
       app.querySelector(`[data-action="desk-filter"][data-id="${id}"]`)?.focus({ preventScroll: true });
     }
     if (action === "help")
@@ -1918,6 +1953,7 @@ document.addEventListener("click", async (event) => {
       const email = $("#auth-form")?.elements.email.value;
       authTab = action === "auth-login" ? "login" : "register";
       renderAuth(email);
+      slide($("#auth-form"), action === "auth-login" ? -1 : 1);
       prepareForms(app);
       $("#auth-title").focus({ preventScroll: true });
     }
@@ -2373,6 +2409,8 @@ document.addEventListener("submit", async (event) => {
     }
   } catch (err) {
     formError(err);
+    if (/incorrect.*password|password.*incorrect/i.test(err.message))
+      flagPassword(form.querySelector('[autocomplete="current-password"],[name="currentPassword"]'));
   } finally {
     if (submit) {
       const keepDisabled =
@@ -2483,7 +2521,7 @@ window.addEventListener("hashchange", () => {
     resortNavigation?.navigate(page);
   } else {
     render();
-    window.scrollTo(0, 0);
+    window.scrollTo({top:0,behavior:"instant"});
   }
 });
 modal.addEventListener("click", (event) => {

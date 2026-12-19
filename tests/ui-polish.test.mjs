@@ -72,3 +72,24 @@ test("room comparison uses the selected cooling photo and only shows entered ame
   assert.match(details, /<dt>Bathroom<\/dt><dd><span class="muted">Confirm with reception/);
   assert.doesNotMatch(details, /beach view/i);
 });
+
+test("each experience photo and its text open the same location", () => {
+  const markup = renderResort({rooms:seedState().rooms, search:defaultStaySearch(), themeButton:""});
+  const cards = [...markup.matchAll(/<article class="experience-card">([\s\S]*?)<\/article>/g)];
+  assert.equal(cards.length,4);
+  for (const [index, [,card]] of cards.entries()) {
+    const id = ["pool","restaurant","bar","souvenir"][index];
+    const action = index ? "browse-outlet" : "resort-map";
+    assert.match(card,/class="experience-photo"[^>]*aria-label="Open [^"]+">?[^>]*>\s*<img/);
+    assert.equal(card.split(`data-action="${action}" data-id="${id}"`).length,3);
+  }
+});
+
+test("guest and staff shortcuts respect the account role", () => {
+  const header = role => guestHeader({themeButton:"",user:{name:"Alex",role}});
+  assert.match(header("Guest"),/data-action="dining-list"/);
+  assert.doesNotMatch(header("Guest"),/#dashboard/);
+  assert.match(header("Admin"),/#dashboard/);
+  assert.doesNotMatch(header("Admin"),/data-action="dining-list"/);
+  assert.doesNotMatch(guestHeader({themeButton:""}),/quick-menu/);
+});

@@ -8,7 +8,14 @@
   } catch {
     /* Works even when storage is disabled. */
   }
+  let release;
   function apply(theme) {
+    const root = document.documentElement;
+    cancelAnimationFrame(release);
+    root.classList.add("theme-changing");
+    release = requestAnimationFrame(() => {
+      release = requestAnimationFrame(() => root.classList.remove("theme-changing"));
+    });
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
     document.querySelectorAll("[data-theme-toggle]").forEach((button) => {

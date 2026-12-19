@@ -47,7 +47,7 @@
 }
 @media(max-width:385px){.bar-grid {grid-template-columns:1fr}}
 @media(prefers-reduced-motion:no-preference){
- .bar-cart:not([hidden]),.bar-dock:not([hidden]) {animation:bar-in .18s ease-out}
+ .bar-dock:not([hidden]) {animation:bar-in .18s ease-out}
  @keyframes bar-in {from {transform:translateY(6px);opacity:0}}
 }
 
