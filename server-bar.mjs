@@ -9,8 +9,10 @@ const alcoholFree = new Set(["Mocktails", "Non-Alcoholic"]);
 function release(bar, order, status) {
   for (const item of order.items) {
     const product = bar.products.find(p => p.id === item.id);
-    product.stock += item.quantity;
-    product.version = (product.version || 0) + 1;
+    if (product) {
+      product.stock += item.quantity;
+      product.version = (product.version || 0) + 1;
+    }
   }
   order.status = status;
 }

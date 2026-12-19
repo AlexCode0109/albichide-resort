@@ -483,6 +483,7 @@ function workspaceNav(items) {
   const counts = {
     reservations: { n: state.reservations.filter(stay => !CLOSED.includes(stay.status)).length, label: "open bookings", alert: false },
     payments: { n: (state.paymentRequests || []).filter(p => p.status === "Pending").length, label: "pending payment reviews", alert: true },
+    bar: { n: (state.outlets?.bar?.orders || []).filter(o => o.status === "Pending").length, label: "pending bar pickups", alert: true },
     bar: { n: (state.outlets?.bar?.orders || []).filter(o => o.status === "Pending").length, label: "waiting bar pickups", alert: true },
     restaurant: { n: (state.diningReservations || []).filter(r => r.status === "Pending").length, label: "pending table requests", alert: true },
     rooms: { n: cleaningQueue(state.rooms, state.reservations).length, label: "rooms in cleaning queue", alert: true },
@@ -2061,7 +2062,7 @@ document.addEventListener("submit", async (event) => {
   if (box) box.hidden = true;
   try {
     if (form.id === "bar-review") {
-      const status = submit.value;
+      const status = submit?.value || "Cancelled";
       await change("/outlets/bar/orders/" + form.dataset.id, {
         status, confirmed:input.payment === "on", ageVerified:input.age === "on"
       }, status === "Collected" ? "Pickup recorded." : "Pickup cancelled. Stock restored.");

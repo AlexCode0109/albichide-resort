@@ -21,8 +21,11 @@ const root = path.resolve(fileURLToPath(new URL("./public/", import.meta.url)));
 const production = process.env.NODE_ENV === "production";
 const ownerSetupCode = process.env.OWNER_SETUP_CODE || "";
 const setupAllowed = !production || (ownerSetupCode.length >= 20 && ownerSetupCode.length <= 200);
+const volumeMount = process.env.RAILWAY_VOLUME_MOUNT_PATH || "";
 const dataDir =
-  process.env.DATA_DIR ||
+  (process.env.DATA_DIR && (!volumeMount || process.env.DATA_DIR !== "/app/data" || volumeMount === "/app/data")
+    ? process.env.DATA_DIR
+    : volumeMount) ||
   fileURLToPath(new URL("./data/resort/", import.meta.url));
 await mkdir(dataDir, { recursive: true });
 const db = new DatabaseSync(path.join(dataDir, "resort.sqlite"));
@@ -888,11 +891,38 @@ const port = Number(
   process.env.PORT ||
     (cliPortIndex >= 0 ? process.argv[cliPortIndex + 1] : 3000),
 );
-server.listen(port, "0.0.0.0", () =>
+server.listen(port, "0.0.0.0", () => {
   console.log(
-    `Albichide v${RELEASE} — http://localhost:${port}\nProject folder: ${path.dirname(fileURLToPath(import.meta.url))}\nDatabase-backed reservations and accounts.`,
-  ),
-);
+    `Albichide v${RELEASE} — http://localhost:${port}\nProject folder: ${path.dirname(fileURLToPath(import.meta.url))}\nData folder: ${dataDir}\nDatabase-backed reservations and accounts.`,
+  );
+  if (production && process.env.RAILWAY_ENVIRONMENT && !volumeMount) {
+    console.warn(
+      "WARNING: Running on Railway without a mounted Volume (RAILWAY_VOLUME_MOUNT_PATH is unset). Attach a persistent Volume (e.g. /app/data) with RAILWAY_RUN_UID=0 so the SQLite database does not reset on redeploy.",
+    );
+  }
+});
+
+let closing = false;
+function shutdown() {
+  if (closing) return;
+  closing = true;
+  server.close(() => {
+    try {
+      db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+      db.close();
+    } catch {}
+    process.exit(0);
+  });
+  setTimeout(() => {
+    try {
+      db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+      db.close();
+    } catch {}
+    process.exit(0);
+  }, 4000).unref();
+}
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);
 
 server.on("error", (error) => {
   if (error.code === "EADDRINUSE") {

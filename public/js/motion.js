@@ -100,19 +100,21 @@ window.addEventListener("blur",stopTilt);
 reduced.addEventListener("change",stopTilt);
 
 const back = document.querySelector("#to-top");
-function syncBack() {
-  back.hidden = scrollY < Math.max(350,innerHeight*.7);
-}
-window.addEventListener("scroll",syncBack,{passive:true});
-window.addEventListener("resize",syncBack);
-syncBack();
-back.onclick = () => {
-  const home = document.querySelector(".compact-resort .resort-logo");
-  if (home) home.click();
-  else window.scrollTo({top:0,behavior:reduced.matches?"instant":"smooth"});
-  const target = home || document.querySelector(".page-heading h1,.guest-page-heading h1");
-  if (target) {
-    if (!home) target.tabIndex = -1;
-    target.focus({preventScroll:true});
+if (back) {
+  function syncBack() {
+    back.hidden = scrollY < Math.max(350,innerHeight*.7);
   }
-};
+  window.addEventListener("scroll",syncBack,{passive:true});
+  window.addEventListener("resize",syncBack);
+  syncBack();
+  back.onclick = () => {
+    const home = document.querySelector(".compact-resort .resort-logo");
+    if (home) home.click();
+    else window.scrollTo({top:0,behavior:reduced.matches?"instant":"smooth"});
+    const target = home || document.querySelector(".page-heading h1,.guest-page-heading h1");
+    if (target) {
+      if (!home) target.tabIndex = -1;
+      target.focus({preventScroll:true});
+    }
+  };
+}

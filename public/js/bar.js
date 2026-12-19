@@ -67,7 +67,7 @@ export function openBar({products, guest, staff, stays, orders, modal, openModal
   const stepper = p => `<div class="bar-step">
     <button data-delta="-1" data-id="${e(p.id)}" aria-label="Remove one ${e(p.name)}">−</button>
     <strong>${cart.get(p.id)}</strong>
-    <button data-delta="1" data-id="${e(p.id)}" aria-label="Add one ${e(p.name)}" ${cart.get(p.id)>=Math.min(100,p.stock)?"disabled":""}>+</button></div>`;
+    <button data-delta="1" data-id="${e(p.id)}" aria-label="Add one ${e(p.name)}" ${cart.get(p.id)>=Math.min(100,typeof p.stock==="number"?p.stock:100)?"disabled":""}>+</button></div>`;
 
   function renderProducts() {
     const searchTerm = searchInput.value.trim().toLowerCase();
@@ -103,7 +103,10 @@ export function openBar({products, guest, staff, stays, orders, modal, openModal
     if (event.target.matches("img") && !event.target.src.endsWith("/map-bar.jpg")) event.target.src = "assets/map-bar.jpg";
   },true);
   searchInput.oninput = sortSelect.onchange = renderProducts;
-  find(".bar-method").onchange = () => { requestId = crypto.randomUUID(); };
+  find(".bar-method").onchange = () => {
+    requestId = crypto.randomUUID();
+    find(".bar-error").textContent = "";
+  };
   root.onclick = async event => {
     const b = event.target.closest("button");
     if (!b || busy) return;
@@ -117,6 +120,7 @@ export function openBar({products, guest, staff, stays, orders, modal, openModal
       const qty = (cart.get(id)||0) + Number(b.dataset.delta);
       if (qty>0) cart.set(id,qty); else cart.delete(id);
       requestId = crypto.randomUUID();
+      find(".bar-error").textContent = "";
       renderProducts();
       renderCart();
       const target = [...find(reviewing?".bar-cart":".bar-menu").querySelectorAll("[data-delta]")].filter(el=>el.dataset.id===id && !el.disabled);
@@ -124,12 +128,14 @@ export function openBar({products, guest, staff, stays, orders, modal, openModal
       (target.find(el=>el.dataset.delta===b.dataset.delta)||target[0]||checkout).focus({preventScroll:true});
     } else if (b.hasAttribute("data-back") || (b===checkout && !reviewing)) {
       reviewing = b===checkout;
+      find(".bar-error").textContent = "";
       renderCart();
       slide(find(reviewing ? ".bar-cart" : ".bar-menu"),reviewing ? 1 : -1);
       modal.scrollTop = 0;
       (reviewing ? find("[data-back]") : searchInput).focus({preventScroll:true});
     } else if (b===checkout) {
       if (!guest) return signIn();
+      find(".bar-error").textContent = "";
       if (!find(".bar-age").hidden && !find(".bar-age input").checked) {
         find(".bar-error").textContent = "Confirm your age before placing this order.";
         find(".bar-age input").focus();
