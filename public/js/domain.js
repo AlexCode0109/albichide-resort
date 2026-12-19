@@ -76,10 +76,16 @@ export function quote(room, arrival, departure, addons = {}) {
 }
 export const paid = (reservation) =>
   round(reservation.payments.reduce((sum, p) => sum + p.amount, 0));
+export const discountTotal = (reservation) =>
+  round((reservation.discounts || []).reduce((sum, d) => sum + d.amount, 0));
 export const total = (reservation) =>
-  round(
-    reservation.accommodation +
-      reservation.charges.reduce((sum, c) => sum + c.quantity * c.unitPrice, 0),
+  Math.max(
+    0,
+    round(
+      reservation.accommodation +
+        reservation.charges.reduce((sum, c) => sum + c.quantity * c.unitPrice, 0) -
+        discountTotal(reservation),
+    ),
   );
 export const balance = (reservation) =>
   Math.max(0, round(total(reservation) - paid(reservation)));
@@ -146,7 +152,11 @@ export function createReservation(state, input, now = today()) {
     roomId: room.id,
     arrival: input.arrival,
     departure: input.departure,
-    addons: { ...input.addons },
+    addons: Object.fromEntries(
+      ADDONS.map((item) => [item.id, Number(input.addons?.[item.id] || 0)]).filter(
+        ([, qty]) => qty > 0,
+      ),
+    ),
     rate: room.rate,
     ...pricing,
     status: "Pending deposit",
@@ -189,9 +199,10 @@ export function recordPayment(
     throw Error("Choose a payment method.");
   if (method !== "Cash" && !reference.trim())
     throw Error("Enter the payment reference number.");
-  if (r.status === "Pending deposit" && amount !== round(r.deposit - paid(r)))
+  const depositDue = round(r.deposit - paid(r));
+  if (r.status === "Pending deposit" && amount !== depositDue && amount !== balance(r))
     throw Error(
-      "The reservation deposit must equal 50% of the booked accommodation cost.",
+      "The reservation deposit must equal 50% of the booked accommodation cost (or the full remaining balance).",
     );
   if (reference.length > 100) throw Error("The reference number is too long.");
   if (
@@ -282,6 +293,36 @@ export function addRoomCharge(
   };
   r.charges.push(charge);
   return charge;
+}
+export function addDiscount(
+  state,
+  reservationId,
+  { label, amount, reference = "" },
+  date = today(),
+) {
+  const r = state.reservations.find((r) => r.id === reservationId);
+  if (!r || CLOSED.includes(r.status))
+    throw Error("Discounts can only be applied to open bookings.");
+  if (typeof label !== "string" || !label.trim() || label.trim().length > 100)
+    throw Error("Enter a discount description of up to 100 characters.");
+  const value = round(Number(amount));
+  const maxDiscount = balance(r);
+  if (!Number.isFinite(value) || value < 0.01 || value > maxDiscount)
+    throw Error("Enter a discount above zero and no higher than the remaining balance.");
+  if (typeof reference !== "string" || reference.trim().length > 80)
+    throw Error("Use an ID or reference of up to 80 characters.");
+  r.discounts ||= [];
+  const discount = {
+    id: crypto.randomUUID(),
+    label: label.trim(),
+    amount: value,
+    reference: reference.trim(),
+    date,
+  };
+  r.discounts.push(discount);
+  if (r.status === "Pending deposit" && paid(r) >= Math.min(r.deposit, total(r)))
+    r.status = "Confirmed";
+  return discount;
 }
 export function closeReservation(state, id, status, date = today()) {
   const r = state.reservations.find((r) => r.id === id);

@@ -7,7 +7,7 @@ export const MAP_PLACES = [
   { id: "reception", name: "Reception", sub: "Lobby", x: 304, y: 487, w: 181, d: 91, h: 43, photo: "map-reception.jpg", alt: "Two receptionists greet a guest at an open-air lobby desk", detail: "Check in, check out, or ask the team for help with your stay." },
   { id: "pool", name: "Pool", sub: "Garden courtyard", x: 286, y: 185, w: 207, d: 199, h: 0, photo: "pool.jpg", alt: "A pool attendant brings towels to the loungers by the garden pool", detail: "Find the outdoor pool and shaded loungers in the garden courtyard." },
   { id: "restaurant", name: "Restaurant", sub: "Dining", x: 547, y: 83, w: 150, d: 109, h: 43, outlet: "restaurant", alt: "Guests dining at timber tables in a warmly lit resort restaurant", detail: "Browse the menu and ask the restaurant team about dining hours." },
-  { id: "bar", name: "Bar", sub: "Refreshments", x: 555, y: 234, w: 122, d: 75, h: 25, photo: OUTLETS.bar.photo, alt: "Two guests chatting on woven stools at the poolside bar", detail: "The bar is beside the pool. Ask the team about opening hours and room charges." },
+  { id: "bar", name: "Bar", sub: "Refreshments", x: 555, y: 234, w: 122, d: 75, h: 25, outlet: "bar", alt: "Two guests chatting on woven stools at the poolside bar", detail: "The bar is beside the pool. Ask the team about opening hours and room charges." },
   { id: "shop", name: "Souvenir Shop", sub: "Resort shop", x: 544, y: 387, w: 131, d: 86, h: 32, outlet: "souvenir", alt: "A shop attendant helping a guest among bamboo shelves of woven goods", detail: "Browse keepsakes and locally inspired gifts near the reception path." },
   { id: "single", name: "Single", sub: "101–102", x: 70, y: 70, w: 145, d: 79, h: 26, room: "single", detail: "One single bed for one guest." },
   { id: "double", name: "Double", sub: "201–204", x: 70, y: 203, w: 158, d: 83, h: 28, room: "double", detail: "One double bed for up to two guests." },
@@ -140,7 +140,7 @@ export function renderMapPreview(place, { category = ROOM_CATEGORIES[0], animate
       ${place.room ? `<div class="map-cooling" role="group" aria-label="Room cooling in illustration">
         ${ROOM_CATEGORIES.map((choice, i) => `<button type="button" data-action="map-cooling" data-id="${choice}" data-place="${place.id}" aria-pressed="${category === choice}">${i ? "Fan" : "Air-conditioned"}</button>`).join("")}
       </div>` : ""}
-      ${place.outlet ? `<button type="button" class="btn secondary" data-action="browse-outlet" data-id="${place.outlet}">${place.outlet === "restaurant" ? "Browse menu" : "Browse shop"}</button>` : ""}
+      ${place.outlet ? `<button type="button" class="btn secondary" data-action="browse-outlet" data-id="${place.outlet}">${place.outlet === "restaurant" ? "Browse menu" : place.outlet === "bar" ? "Browse bar menu" : "Browse shop"}</button>` : ""}
     </div>
   </div>`;
 }
@@ -149,6 +149,8 @@ export function renderResortMap(initialPlace = "pool", category = ROOM_CATEGORIE
   const selected = MAP_PLACES.find(place => place.id === initialPlace) || MAP_PLACES.find(place => place.id === "pool");
   return `<div class="resort-guide">
     <p class="muted map-instructions">Select a location to see photos and details.</p>
+    <label class="place-picker">Destination<select id="place-picker">${MAP_PLACES.map(p =>
+      `<option value="${p.id}" ${p === selected ? "selected" : ""}>${p.name}${p.room ? " · " + p.sub : ""}</option>`).join("")}</select></label>
     <div class="map-layout">
       <figure class="map-figure">
         <div class="resort-map" role="group" aria-label="Illustrative resort layout">

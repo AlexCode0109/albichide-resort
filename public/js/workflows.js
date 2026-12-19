@@ -1,4 +1,4 @@
-import { CLOSED, addRoomCharge, balance, createReservation, isRoomAvailable, nights, paid, quote, round, today, total } from "./domain.js";
+import { ADDONS, CLOSED, addRoomCharge, balance, createReservation, isRoomAvailable, nights, paid, quote, round, today, total } from "./domain.js";
 
 export const OUTLETS = {
   bar: { name: "Bar", photo: "map-bar.jpg", department: "Bar" },
@@ -64,16 +64,20 @@ export function previewStayChange(state, reservation, input, now = today()) {
   if (!inHouse && arrival < now) throw Error("Choose an arrival date of today or later.");
   const moving = room.id !== reservation.roomId;
   if (inHouse && moving && room.condition !== "Ready") throw Error("Prepare the destination room before moving an in-house guest.");
-  if (room.type === "Family" && reservation.guests === 5 && !(Number(reservation.addons?.mattress) || Number(reservation.addons?.bed)))
-    throw Error("A fifth Family guest needs bedding on the existing booking. Choose a different room.");
-  const rate = inHouse || !moving ? reservation.rate : room.rate;
-  const pricing = quote({ rate }, arrival, departure, reservation.addons);
+  const addons = input.addons && typeof input.addons === "object" && !Array.isArray(input.addons)
+    ? Object.fromEntries(ADDONS.map(item => [item.id, Number(input.addons[item.id] || 0)]).filter(([, qty]) => qty > 0))
+    : reservation.addons || {};
+  if (room.type === "Family" && reservation.guests === 5 && !(Number(addons.mattress) || Number(addons.bed)))
+    throw Error("A fifth Family guest needs a mattress or extra bed. Add bedding or choose a different room.");
+  const useRoomRate = moving && (!inHouse || input.useRoomRate === true);
+  const rate = useRoomRate ? room.rate : reservation.rate;
+  const pricing = quote({ rate }, arrival, departure, addons);
   if (!isRoomAvailable(state, room.id, inHouse && moving ? now : arrival, departure, reservation.id, now))
     throw Error("That room overlaps another booking or is out of service.");
   const amountPaid = paid(reservation);
-  const nextTotal = round(pricing.accommodation + total(reservation) - reservation.accommodation);
+  const nextTotal = Math.max(0, round(pricing.accommodation + total(reservation) - reservation.accommodation));
   if (amountPaid > nextTotal) throw Error("That change would leave an overpayment. Review it with reception before proceeding.");
-  return { ...pricing, roomId: room.id, arrival, departure, rate, total: nextTotal, previousTotal: total(reservation),
+  return { ...pricing, roomId: room.id, arrival, departure, rate, addons, useRoomRate, total: nextTotal, previousTotal: total(reservation),
     paid: amountPaid, balance: round(nextTotal - amountPaid), revision: reservation.revision || 0 };
 }
 
@@ -82,11 +86,18 @@ export function applyStayChange(state, reservation, input) {
   const checks = ["revision", "roomId", "arrival", "departure", "rate", "total", "deposit", "paid"];
   if (!input.preview || checks.some(key => fresh[key] !== input.preview[key]))
     throw Error("The stay or price changed. Review the new quote before saving.");
-  const { total: ignoredTotal, previousTotal, paid: ignoredPaid, balance: ignoredBalance, revision, ...fields } = fresh;
+  const { total: ignoredTotal, previousTotal, paid: ignoredPaid, balance: ignoredBalance, revision, useRoomRate: ignoredRateFlag, ...fields } = fresh;
+  const previous = { roomId: reservation.roomId, arrival: reservation.arrival, departure: reservation.departure, rate: reservation.rate };
   if (reservation.status === "Checked in" && reservation.roomId !== fresh.roomId) {
     state.rooms.find(room => room.id === reservation.roomId).condition = "Housekeeping";
   }
   Object.assign(reservation, fields, { revision: revision + 1 });
+  reservation.history ||= [];
+  reservation.history.push({
+    at: new Date().toISOString(),
+    from: previous,
+    to: { roomId: fresh.roomId, arrival: fresh.arrival, departure: fresh.departure, rate: fresh.rate },
+  });
   if (reservation.status !== "Checked in") {
     reservation.status = paid(reservation) >= reservation.deposit ? "Confirmed" : "Pending deposit";
     if (reservation.status === "Pending deposit" && !paid(reservation)) stampDepositDeadline(reservation);
@@ -136,7 +147,8 @@ export function saveProduct(state, id, input) {
   const images = typeof input.imageUrls === "string"
     ? input.imageUrls.split(/[,\n]/).map(value => value.trim()).filter(Boolean).slice(0, 12)
     : [];
-  if (images.some(image => !/^assets\/[^\s]+$/.test(image) && !/^https?:\/\//i.test(image)))
+  const validAsset = (image) => /^assets\/[A-Za-z0-9._/() -]+$/.test(image) && !image.includes("..");
+  if (images.some(image => !validAsset(image) && !/^https?:\/\/[^\s]+$/i.test(image)))
     throw Error("Image links must be assets paths or http(s) URLs.");
   if (!Number.isFinite(price) || price < 0.01 || price > 1000000) throw Error("Enter a valid product price.");
   if (!Number.isInteger(stock) || stock < 0 || stock > 100000) throw Error("Enter a stock count between 0 and 100,000.");
@@ -199,18 +211,31 @@ export function createSouvenirOrder(state, user, input, now = new Date()) {
   const reservation = state.reservations.find(stay =>
     stay.id === input.reservationId && stay.userId === user.id && stay.status === "Checked in");
   if (!reservation) throw Error("Choose one of your checked-in stays.");
+  const orderId = boundedText(input.requestId, 80, "Order retry ID", true);
+  const outlet = outletState(state, "souvenir");
+  outlet.orders ||= [];
+  const existing = outlet.orders.find(order => order.id === orderId);
+  if (existing) {
+    if (existing.userId !== user.id) throw Error("That order ID is already in use.");
+    return existing;
+  }
   const mode = input.mode === "Reserve" ? "Reserve" : "Purchase";
   if (!Array.isArray(input.items) || !input.items.length || input.items.length > 20)
     throw Error("Choose at least one souvenir.");
 
-  const outlet = outletState(state, "souvenir");
-  outlet.orders ||= [];
-  const orderItems = [];
+  const merged = new Map();
   for (const requested of input.items) {
-    const product = outlet.products.find(item => item.id === requested.productId && item.active);
-    const quantity = Number(requested.quantity);
-    if (!product || product.status === "Unavailable" || product.status === "Reserved" ||
-      !Number.isInteger(quantity) || quantity < 1 || quantity > 100 || quantity > product.stock)
+    const productId = requested?.productId;
+    const quantity = Number(requested?.quantity);
+    if (typeof productId !== "string" || !Number.isInteger(quantity) || quantity < 1 || quantity > 100)
+      throw Error("One or more souvenirs are no longer available.");
+    merged.set(productId, (merged.get(productId) || 0) + quantity);
+  }
+  const orderItems = [];
+  for (const [productId, quantity] of merged) {
+    const product = outlet.products.find(item => item.id === productId && item.active);
+    if (!product || ["Unavailable", "Reserved", "Packed"].includes(product.status) ||
+      quantity < 1 || quantity > 100 || quantity > product.stock)
       throw Error("One or more souvenirs are no longer available.");
     orderItems.push({
       productId: product.id,
@@ -220,9 +245,6 @@ export function createSouvenirOrder(state, user, input, now = new Date()) {
       amount: round(product.price * quantity),
     });
   }
-  const orderId = boundedText(input.requestId, 80, "Order retry ID", true);
-  const existing = outlet.orders.find(order => order.id === orderId);
-  if (existing) return existing;
 
   const createdAt = now.toISOString();
   const reservedUntil = mode === "Reserve"
@@ -238,16 +260,18 @@ export function createSouvenirOrder(state, user, input, now = new Date()) {
     status: mode === "Reserve" ? "Reserved" : "Pending",
     createdAt,
     reservedUntil,
+    chargeIds: [],
   };
   for (const item of orderItems) {
     const saleId = `outlet-souvenir-${orderId}-${item.productId}`;
-    addRoomCharge(state, reservation.id, {
+    const charge = addRoomCharge(state, reservation.id, {
       description: item.name,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       source: "Souvenir shop",
       saleId,
     });
+    order.chargeIds.push(charge.id);
     const product = outlet.products.find(productItem => productItem.id === item.productId);
     product.stock -= item.quantity;
     product.version = (product.version || 0) + 1;
@@ -261,19 +285,42 @@ export function expireSouvenirOrders(state, now = new Date()) {
   outlet.orders ||= [];
   for (const order of outlet.orders) {
     if (order.status === "Reserved" && order.reservedUntil && new Date(order.reservedUntil) <= now) {
-      updateSouvenirOrderStatus(state, order.id, "Expired");
+      try {
+        updateSouvenirOrderStatus(state, order.id, "Expired", { automatic: true });
+      } catch {}
     }
   }
   return outlet.orders;
 }
 
-export function updateSouvenirOrderStatus(state, orderId, status) {
+export function updateSouvenirOrderStatus(state, orderId, status, { automatic = false } = {}) {
   const outlet = outletState(state, "souvenir");
   const order = outlet.orders?.find(item => item.id === orderId);
   if (!order) throw Error("Purchase no longer exists.");
-  if (!["Reserved", "Packed", "Collected", "Cancelled", "Expired"].includes(status))
+  if (!["Pending", "Reserved", "Packed", "Collected", "Cancelled", "Expired"].includes(status))
     throw Error("Choose a valid purchase status.");
-  if ((status === "Cancelled" || status === "Expired") && !["Cancelled", "Expired"].includes(order.status)) {
+  if (order.status === status) return order;
+  if (["Cancelled", "Expired", "Collected"].includes(order.status))
+    throw Error("Closed or collected souvenir orders cannot change status.");
+  if (status === "Cancelled" || status === "Expired") {
+    const reservation = state.reservations?.find(item => item.id === order.reservationId);
+    if (reservation) {
+      const prefix = `outlet-souvenir-${order.id}-`;
+      const chargeIdSet = new Set(order.chargeIds || []);
+      const matching = reservation.charges.filter(charge =>
+        chargeIdSet.has(charge.id) || (charge.saleId && charge.saleId.startsWith(prefix)));
+      const chargeAmount = round(matching.reduce((sum, c) => sum + c.quantity * c.unitPrice, 0));
+      if (matching.length) {
+        const canRemoveCharge = reservation.status === "Checked in" &&
+          paid(reservation) <= round(total(reservation) - chargeAmount);
+        if (!canRemoveCharge) {
+          if (!automatic) throw Error("The room bill is already settled or closed. Handle this adjustment with management.");
+        } else {
+          const removeIds = new Set(matching.map(c => c.id));
+          reservation.charges = reservation.charges.filter(charge => !removeIds.has(charge.id));
+        }
+      }
+    }
     for (const item of order.items) {
       const product = outlet.products.find(productItem => productItem.id === item.productId);
       if (product) {

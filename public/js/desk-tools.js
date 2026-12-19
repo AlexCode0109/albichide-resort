@@ -1,4 +1,4 @@
-import { balance, CLOSED, money, nights, shiftDate, today } from "./domain.js";
+import { ADDONS, balance, CLOSED, money, nights, shiftDate, today } from "./domain.js";
 import { OUTLETS, splitShares } from "./workflows.js";
 import { escapeHtml as e } from "./resort-extras.js";
 import { souvenirPhotos } from "./souvenir-shop.js";
@@ -27,10 +27,16 @@ export function outletWorkspace(id, state) {
   ${id === "souvenir" && data.orders?.length ? `<section class="card">
     <div class="card-heading"><div><h3>Souvenir purchases</h3><p>Reservations and room-charge orders</p></div></div>
     <div class="table-scroll"><table><thead><tr><th>Guest / stay</th><th>Items</th><th>Amount</th><th>Status</th><th>Update</th></tr></thead><tbody>
-    ${data.orders.slice().reverse().map(order => `<tr><td>${e(order.reservationId)}<small>${e(order.mode)} · ${e(order.createdAt.slice(0, 10))}</small></td>
+    ${data.orders.slice().reverse().map(order => {
+      const closed = ["Collected", "Cancelled", "Expired"].includes(order.status);
+      const statusChoices = order.status === "Pending"
+        ? ["Pending", "Reserved", "Packed", "Collected", "Cancelled", "Expired"]
+        : ["Reserved", "Packed", "Collected", "Cancelled", "Expired"];
+      return `<tr><td>${e(order.reservationId)}<small>${e(order.mode)} · ${e(order.createdAt.slice(0, 10))}</small></td>
       <td>${order.items.map(item => `${e(item.name)} × ${item.quantity}`).join("<br>")}</td><td>${money(order.amount)}</td>
-      <td><span class="product-status ${order.status === "Reserved" ? "available" : "unavailable"}">${e(order.status)}</span></td>
-      <td><select class="souvenir-order-status" data-order-id="${e(order.id)}"><option ${order.status === "Reserved" ? "selected" : ""}>Reserved</option><option ${order.status === "Packed" ? "selected" : ""}>Packed</option><option ${order.status === "Collected" ? "selected" : ""}>Collected</option><option ${order.status === "Cancelled" ? "selected" : ""}>Cancelled</option><option ${order.status === "Expired" ? "selected" : ""}>Expired</option></select></td></tr>`).join("")}
+      <td><span class="product-status ${["Reserved", "Pending", "Packed"].includes(order.status) ? "available" : "unavailable"}">${e(order.status)}</span></td>
+      <td><select class="souvenir-order-status" data-order-id="${e(order.id)}" data-current-status="${e(order.status)}" ${closed ? "disabled" : ""}>${statusChoices.map(st => `<option ${order.status === st ? "selected" : ""}>${st}</option>`).join("")}</select></td></tr>`;
+    }).join("")}
     </tbody></table></div>
   </section>` : ""}
   <section class="card">
@@ -76,11 +82,16 @@ export function amendForm(stay, rooms, target = {}) {
   const inHouse = stay.status === "Checked in";
   let arrival = target.arrival || stay.arrival, departure = stay.departure;
   if (target.arrival) departure = shiftDate(arrival, nights(stay.arrival, stay.departure));
+  const addons = stay.addons || {};
   return `<form id="amend-form" class="workflow-form" data-id="${e(stay.id)}">
     ${formError}<label>Room<select name="roomId" required>${roomOptions(rooms.filter(room => room.capacity >= stay.guests), target.roomId || stay.roomId)}</select></label>
     <div class="workflow-fields"><label>Arrival<input type="date" name="arrival" value="${e(arrival)}" ${inHouse ? "readonly" : `min="${today()}"`} required></label>
       <label>Departure<input type="date" name="departure" value="${e(departure)}" required></label></div>
-    <p class="muted">${inHouse ? "In-house changes keep the agreed nightly rate. A room move requires a ready destination." : "Moving to a different room uses its current nightly rate."}</p>
+    <details class="booking-extras"><summary>Extra bedding (${ADDONS.reduce((n, a) => n + Number(addons[a.id] || 0), 0)} selected)</summary>
+      <div class="addon-grid">${ADDONS.map(a => `<label>${e(a.name)}<small>${money(a.rate)} / night</small><select name="addon-${a.id}">${[0, 1, 2].map(n => `<option value="${n}" ${Number(addons[a.id] || 0) === n ? "selected" : ""}>${n || "None"}</option>`).join("")}</select></label>`).join("")}</div>
+    </details>
+    ${inHouse ? '<label class="checkbox-line"><input type="checkbox" name="useRoomRate"> Apply new room’s nightly rate when moving rooms (paid upgrade)</label>' : ""}
+    <p class="muted">${inHouse ? "By default, in-house room moves keep the agreed nightly rate. A room move requires a ready destination." : "Moving to a different room uses its current nightly rate."}</p>
     <div class="amend-quote" data-amend-quote aria-live="polite"></div>
     <div class="outlet-actions"><button type="submit" class="btn secondary" value="preview">Preview changes</button><button type="submit" class="btn primary" value="save" disabled>Save changes</button></div></form>`;
 }
@@ -91,22 +102,35 @@ export function groupForm(rooms) {
     <label>Email<input name="email" type="email" maxlength="150"></label><label>Arrival<input name="arrival" type="date" value="${today()}" min="${today()}" required></label>
     <label>Departure<input name="departure" type="date" value="${shiftDate(today(), 1)}" required></label></div>
     <p class="muted">Choose two to six rooms. The system books the whole group together and creates a linked bill per room. A five-person Family room includes a paid mattress.</p>
-    <div class="workflow-fields">${Array.from({ length: 6 }, (_, i) => `<label>Room ${i + 1}<select name="room${i}" ${i < 2 ? "required" : ""}><option value="">Choose room</option>${roomOptions(rooms.filter(room => room.condition !== "Maintenance"))}</select></label>
-    <label>Guests for room ${i + 1}<input name="guests${i}" type="number" min="1" max="12" value="1" required></label>`).join("")}</div>
+    <div class="workflow-fields">${Array.from({ length: 6 }, (_, i) => `<label>Room ${i + 1}<select name="room${i}" data-group-room="${i}" ${i < 2 ? "required" : ""}><option value="">Choose room</option>${roomOptions(rooms.filter(room => room.condition !== "Maintenance"))}</select></label>
+    <label>Guests for room ${i + 1}<input name="guests${i}" data-group-guests="${i}" type="number" min="1" max="12" value="1" required></label>`).join("")}</div>
+    <div class="amend-quote" data-group-quote aria-live="polite">Choose two to six available rooms to see the combined stay total and 50% deposit.</div>
     <button type="submit" class="btn primary">Book group</button></form>`;
 }
 
 export function calendarMarkup(state, start) {
   const week = Array.from({ length: 7 }, (_, n) => shiftDate(start, n));
+  const occupiedList = (room, day) => state.reservations.filter(r => r.roomId === room.id && !CLOSED.includes(r.status) &&
+    day >= r.arrival && (day < r.departure || (r.status === "Checked in" && r.departure <= today())));
   return `<section class="card">
+    <div class="day-agenda">
+      <h3>Room agenda · ${start}</h3>
+      <div class="outlet-actions">${[-1,0,1].map((offset,i) => action(["Previous","Today","Next"][i], "calendar-week", offset ? shiftDate(start,offset) : today())).join("")}</div>
+      ${state.rooms.map(room => {
+        const stays = occupiedList(room, start);
+        const label = e(room.id + " · " + room.name);
+        return stays.length ? stays.map(stay => `<button type="button" data-action="amend" data-id="${e(stay.id)}"><strong>${label}</strong>${e(stay.guest || stay.id)} · ${e(stay.status)}${stays.length > 1 ? " · Conflict" : ""}</button>`).join("")
+          : `<p><strong>${label}</strong>${room.condition === "Maintenance" ? "Out of service" : "Open"}</p>`;
+      }).join("")}
+    </div>
     <div class="card-heading"><div><h3>Booking calendar</h3><p>Open a stay to edit, or drag an upcoming booking to a room and date.</p></div>
     <div class="outlet-actions">${action("Previous 7 days", "calendar-week", shiftDate(start, -7))}${action("Next 7 days", "calendar-week", shiftDate(start, 7))}</div></div>
     <div class="table-scroll"><table class="booking-calendar"><thead><tr><th>Room</th>${week.map(day => `<th>${day.slice(5)}</th>`).join("")}</tr></thead>
     <tbody>${state.rooms.map(room => `<tr><th scope="row">${e(room.id)} · ${e(room.name)}</th>${week.map(day => {
-      const stay = state.reservations.find(r => r.roomId === room.id && !CLOSED.includes(r.status) && day >= r.arrival &&
-        (day < r.departure || (r.status === "Checked in" && r.departure <= today())));
-      return `<td data-drop-room="${e(room.id)}" data-drop-date="${day}">${stay ?
-        `<button class="btn table-btn" type="button" draggable="${["Confirmed","Pending deposit"].includes(stay.status)}" data-action="amend" data-id="${e(stay.id)}" aria-label="Edit ${e(stay.id)} for ${e(stay.guest)}">${e(stay.id)}</button>` :
+      const stays = occupiedList(room, day);
+      const conflict = stays.length > 1;
+      return `<td data-drop-room="${e(room.id)}" data-drop-date="${day}"${conflict ? ' class="calendar-conflict" title="Overdue stay overlaps an upcoming booking"' : ""}>${stays.length ?
+        stays.map(stay => `<button class="btn table-btn" type="button" draggable="${["Confirmed","Pending deposit"].includes(stay.status)}" data-action="amend" data-id="${e(stay.id)}" aria-label="Edit ${e(stay.id)} for ${e(stay.guest)}">${e(stay.id)}</button>`).join(" ") :
         room.condition === "Maintenance" ? '<span class="muted">Out of service</span>' : '<span class="muted">Open</span>'}</td>`;
     }).join("")}</tr>`).join("")}</tbody></table></div></section>`;
 }

@@ -49,6 +49,7 @@ export function experiencesMarkup({ location = "", directions = "" } = {}) {
   const cards = [
     { name: "Pool & garden", photo: "pool.jpg", copy: "Spend the afternoon by the outdoor pool, with garden paths and shaded loungers nearby.", map: "pool" },
     { name: "Garden dining", photo: OUTLETS.restaurant.photo, copy: "Browse the restaurant menu before your visit.", outlet: "restaurant" },
+    { name: "Poolside Bar", photo: OUTLETS.bar.photo, copy: "Browse chilled drinks and poolside refreshments.", outlet: "bar" },
     { name: "Souvenir Shop", photo: OUTLETS.souvenir.photo, copy: "Browse woven keepsakes and gifts at the resort shop.", outlet: "souvenir" },
   ];
   return `<section class="resort-experiences" id="resort-experiences" aria-labelledby="experiences-title">
@@ -56,7 +57,7 @@ export function experiencesMarkup({ location = "", directions = "" } = {}) {
     <div class="experience-grid">${cards.map(card => `<article class="experience-card">
       <img src="assets/${card.photo}"${photoSources("assets/" + card.photo, "(max-width: 680px) 92vw, (max-width: 1800px) 32vw, 550px")} alt="${card.name}" loading="lazy" width="1536" height="1024" decoding="async">
       <div><h3>${card.name}</h3><p>${card.copy}</p>
-      <button type="button" class="btn secondary" data-action="${card.outlet ? "browse-outlet" : "resort-map"}" ${card.outlet ? `data-id="${card.outlet}"` : ""}>${card.outlet ? `View ${card.name === "Souvenir Shop" ? card.name : "restaurant"}` : "Explore the resort map"}</button></div>
+      <button type="button" class="btn secondary" data-action="${card.outlet ? "browse-outlet" : "resort-map"}" ${card.outlet ? `data-id="${card.outlet}"` : ""}>${card.outlet ? `View ${card.outlet === "souvenir" ? "Souvenir Shop" : card.outlet === "bar" ? "bar menu" : "restaurant"}` : "Explore the resort map"}</button></div>
     </article>`).join("")}</div>
     <div class="visit-note"><div><h3>Getting here</h3><p>${location ? escapeHtml(location) : "Contact reception for directions and arrival information."}</p></div>
       ${/^https:\/\//i.test(directions) ? `<a class="btn secondary" href="${escapeHtml(directions)}" target="_blank" rel="noopener noreferrer">Open directions</a>` : `<button class="btn secondary" type="button" data-action="guest-help">Contact reception</button>`}
@@ -67,11 +68,13 @@ export function experiencesMarkup({ location = "", directions = "" } = {}) {
 export function publicOutletMarkup(id, products, options = {}) {
   const outlet = OUTLETS[id];
   const intro = id === "souvenir" ? "Browse keepsakes before your visit. Purchase at the shop during your stay."
+    : id === "bar" ? "Browse drinks and light refreshments served beside the pool. Order at the bar or charge to your checked-in room."
     : "Browse what’s available. Order in person during your stay.";
   const ownOrders = id === "souvenir" ? (options.orders || []) : [];
+  const isGuest = options.user?.role === "Guest";
   return `<div class="public-outlet-hero"><img src="assets/${outlet.photo}"${photoSources("assets/" + outlet.photo, "(max-width: 950px) 90vw, 850px")} alt="${escapeHtml(outlet.name)}" width="1536" height="1024" decoding="async"><p>${intro}</p></div>
     ${products.length ? `<div class="public-product-grid">${products.map(product => {
-      const photos = product.images?.length ? souvenirPhotos(product) : souvenirPhotos(product);
+      const photos = souvenirPhotos(product);
       const status = product.status || (product.available ? "Available" : "Unavailable");
       return `<article class="public-product">
         ${photos.length ? `<div class="public-product-gallery" data-souvenir-gallery="0">
@@ -80,8 +83,8 @@ export function publicOutletMarkup(id, products, options = {}) {
         </div>` : ""}
         <div><h3>${escapeHtml(product.name)}</h3><p>${escapeHtml(product.description)}</p>
         <strong>${money(product.price)}</strong> <span class="product-status ${product.available ? "available" : "unavailable"}">${escapeHtml(status)}${typeof product.stock === "number" ? ` · ${product.stock} in stock` : ""}</span>
-        ${id === "souvenir" && product.available ? `<div class="public-product-actions">
-          ${options.user ? `<button type="button" class="btn secondary" data-action="souvenir-add-cart" data-id="${escapeHtml(product.id)}">Add to cart</button>
+        ${id === "souvenir" && product.available && (!options.user || isGuest) ? `<div class="public-product-actions">
+          ${isGuest ? `<button type="button" class="btn secondary" data-action="souvenir-add-cart" data-id="${escapeHtml(product.id)}">Add to cart</button>
           <button type="button" class="btn primary" data-action="souvenir-reserve" data-id="${escapeHtml(product.id)}">Reserve · full room charge</button>` : `<a class="btn primary" href="#signin">Sign in to order</a>`}
         </div>` : ""}</div></article>`;
     }).join("")}</div>` : '<p class="notice">Ask reception for what’s available today.</p>'}

@@ -10,7 +10,15 @@ The restaurant team's supplied `resort.html` contains markup, styling, JavaScrip
 
 The guest restaurant action displays the live shared catalogue when it has published products. While that catalogue is empty, `public/js/dining-preview.js` shows the 12 sample dishes from the supplied file with search, categories and serving-size filters. This read-only menu is explicitly labelled as a sample. It creates no orders, stock changes or room charges.
 
-The restaurant team owns its POS, reservations and menu management. The shared API below remains the path for real sales and room charges. Confirm the menu, prices and stock with that team before publishing products. The new UI does not change the outlet backend, permissions or souvenir workflow.
+The restaurant team owns its POS, reservation decisions and menu management. Confirm the menu, prices and stock with that team before publishing products. The shared API below remains the path for real sales and room charges.
+
+### Table requests
+
+Guests sign in and choose **Restaurant → Reserve a table**. The form uses the team's dining areas and seven service times in Philippine time. A guest can request up to 20 seats and optionally reference their own checked-in room. Requests appear in **My table bookings**. Pending requests expire at the requested time, and guests can cancel before service.
+
+Restaurant staff open **Restaurant → Table reservations** to confirm or decline. Confirming requires the actual table code or comma-separated codes for a group. Staff verify the seating capacity before confirming. Each assigned table has a 90-minute reservation window, and the app blocks overlapping assignments. Staff can mark a party seated, complete its seating, cancel, or record a no-show. They can leave a short message for the guest.
+
+Dining records use the resort database and are included in SQLite backups. Restaurant, General and Admin accounts can see the staff queue. Guests see their own bookings. A table request has no charge and allows guests to visit without a room reservation.
 
 ## Record a sale
 

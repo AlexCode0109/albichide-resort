@@ -475,10 +475,10 @@ body:has(.operations-view,.editorial-site,.auth-layout) .toast.error { backgroun
   .operations-view .report-filter input { font-size: .84rem; }
 }
 @media (max-width: 1080px) {
-  :is(.operations-view,.guest-account-main) .table-scroll table:not(.booking-calendar) { width: 100%; display: block; white-space: normal; }
-  :is(.operations-view,.guest-account-main) table:not(.booking-calendar) thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-  :is(.operations-view,.guest-account-main) table:not(.booking-calendar) tbody { display: block; }
-  :is(.operations-view,.guest-account-main) table:not(.booking-calendar) tbody tr {
+  :is(.operations-view,.outlet-view,.guest-account-main) .table-scroll table:not(.booking-calendar) { width: 100%; display: block; white-space: normal; }
+  :is(.operations-view,.outlet-view,.guest-account-main) table:not(.booking-calendar) thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  :is(.operations-view,.outlet-view,.guest-account-main) table:not(.booking-calendar) tbody { display: block; }
+  :is(.operations-view,.outlet-view,.guest-account-main) table:not(.booking-calendar) tbody tr {
     display: grid;
     grid-template-columns: repeat(2,minmax(0,1fr));
     align-items: center;
@@ -486,7 +486,7 @@ body:has(.operations-view,.editorial-site,.auth-layout) .toast.error { backgroun
     gap: 16px 10px;
     border-top: 1px solid var(--border);
   }
-  :is(.operations-view,.guest-account-main) table:not(.booking-calendar) td {
+  :is(.operations-view,.outlet-view,.guest-account-main) table:not(.booking-calendar) td {
     min-width: 0;
     padding: 0;
     border: 0;
@@ -494,7 +494,7 @@ body:has(.operations-view,.editorial-site,.auth-layout) .toast.error { backgroun
     overflow-wrap: anywhere;
     white-space: normal;
   }
-  :is(.operations-view,.guest-account-main) table:not(.booking-calendar) td::before {
+  :is(.operations-view,.outlet-view,.guest-account-main) table:not(.booking-calendar) td::before {
     content: attr(data-heading);
     color: var(--muted);
     font-size: .72rem;

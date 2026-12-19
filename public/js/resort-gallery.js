@@ -14,8 +14,8 @@ export function renderResortGallery() {
         const asset = `assets/guest-slides/${file}`;
         const heightBasedWidth = Math.ceil(2400 / height * 100);
         return `<picture>
-          <source media="(max-width: 760px)" srcset="${asset}-portrait.jpg">
-          <img src="${asset}-1280.jpg" srcset="${asset}-1280.jpg 1280w, ${asset}-wide.jpg 2400w"
+          <source media="(max-width: 760px)" ${i ? "data-srcset" : "srcset"}="${asset}-portrait.jpg">
+          <img ${i ? "data-src" : "src"}="${asset}-1280.jpg" ${i ? "data-srcset" : "srcset"}="${asset}-1280.jpg 1280w, ${asset}-wide.jpg 2400w"
                sizes="max(100vw, ${heightBasedWidth}svh)" width="2400" height="${height}" alt="${alt}"
                data-gallery-photo aria-hidden="${i !== 0}" fetchpriority="${i ? "low" : "high"}" decoding="async">
         </picture>`;
@@ -47,7 +47,20 @@ export function mountResortGallery(root, { photo = 0 } = {}) {
   const hasKeyboardFocus = target => target instanceof Element && controls.contains(target) && target.matches(":focus-visible");
   let keyboardFocus = hasKeyboardFocus(document.activeElement);
 
+  let warmup;
+  function load(index) {
+    const image = images[index];
+    if (image.dataset.src) {
+      const source = image.parentElement.querySelector("source");
+      source.srcset = source.dataset.srcset;
+      image.srcset = image.dataset.srcset;
+      image.src = image.dataset.src;
+      delete image.dataset.src;
+    }
+    return image;
+  }
   function stopTimer() {
+    clearTimeout(warmup);
     clearTimeout(timer);
     countdown?.cancel();
   }
@@ -59,6 +72,7 @@ export function mountResortGallery(root, { photo = 0 } = {}) {
   function schedule() {
     stopTimer();
     if (!canRotate()) return;
+    warmup = setTimeout(() => load((current + 1) % images.length), slideInterval / 2);
     countdown = progress.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
       duration: slideInterval, fill: "forwards",
     });
@@ -72,6 +86,16 @@ export function mountResortGallery(root, { photo = 0 } = {}) {
   }
 
   function advance(step) {
+    const next = load((current + step + photos.length) % photos.length);
+    if (!next.complete || !next.naturalWidth) {
+      if (!next.complete) {
+        const origin = current;
+        next.addEventListener("load", () => {
+          if (current === origin && root.isConnected) { advance(step); schedule(); }
+        }, { once:true, signal: events.signal });
+      }
+      return;
+    }
     images[current].setAttribute("aria-hidden", "true");
     current = (current + step + photos.length) % photos.length;
     images[current].setAttribute("aria-hidden", "false");

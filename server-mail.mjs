@@ -110,7 +110,8 @@ export function openMail({ db, hashToken, hashPassword, passwordCheck, load, aud
         const stay = byId.get(job.stay_id);
         if (!stay || !job.enabled || stay.userId !== job.user_id ||
             (job.kind === "reminder" && (stay.status !== "Confirmed" || stay.arrival !== tomorrow)) ||
-            (job.kind === "confirmed" && !["Confirmed", "Checked in"].includes(stay.status))) {
+            (job.kind === "confirmed" && !["Confirmed", "Checked in"].includes(stay.status)) ||
+            (job.kind === "received" && ["Checked out", "Cancelled", "No-show", "Expired"].includes(stay.status))) {
           db.prepare("UPDATE stay_mail SET attempts=5 WHERE id=?").run(job.id);
           continue;
         }

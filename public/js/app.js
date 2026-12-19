@@ -3,14 +3,15 @@ import { MAP_PLACES, renderMapPreview, renderResortMap } from "./resort-map.js";
 import { createResortNavigation, resortSectionForHash } from "./navigation.js";
 import { matchBookingRoom, familyMattressRequired } from "./booking.js";
 import { diningPreview, bindDiningFilters } from "./dining-preview.js";
+import { bindDiningDate, diningBookingForm, staffDiningBookingForm, diningCancelForm, diningQueue, diningReviewForm, nextDining, guestDiningBookings } from "./dining-booking.js";
 import { publicOutletMarkup, roomPhotoFile } from "./resort-extras.js";
 import { photoSources } from "./photos.js";
 import { buildReport, reportAnalytics, reportRange } from "./reports.js";
 import { OUTLETS, DEPARTMENTS, isFrontDesk, isHousekeeping, canRunOutlet, expiryOf, splitShares } from "./workflows.js";
 import { outletWorkspace, productForm, saleForm, reverseForm, amendForm, groupForm, calendarMarkup,
   splitForm, splitSummary, maintenanceMarkup, maintenanceForm, preArrivalForm, formError as errorMarkup } from "./desk-tools.js";
-import { mountResortGallery } from "./resort-gallery.js?v=1.8.5";
-import { RELEASE } from "./release.js?v=1.8.5";
+import { mountResortGallery } from "./resort-gallery.js?v=1.8.7";
+import { RELEASE } from "./release.js?v=1.8.7";
 import {
   renderResort,
   guestHeader,
@@ -36,6 +37,7 @@ import {
   nights,
   quote,
   paid,
+  discountTotal,
   total,
   balance,
   round,
@@ -62,6 +64,7 @@ let catalogue = { rooms: [], contact: "", cancellationPolicy: "" };
 let souvenirCart = [];
 let souvenirProducts = [];
 let mapCooling;
+let pendingDining = false;
 let staySearch = defaultStaySearch(),
   availableRoomIds = null,
   searchChecked = false,
@@ -75,6 +78,7 @@ let staySearch = defaultStaySearch(),
   activeResortSection = resortSectionForHash(location.hash) || "resort",
   lastPortal = null;
 try {
+  pendingDining = sessionStorage.getItem("albichide-dining-signin") === "1";
   const saved = JSON.parse(
     sessionStorage.getItem("azure-stay-search") || "null",
   );
@@ -188,10 +192,18 @@ async function api(path, options = {}) {
       ...options.headers,
     },
   });
-  const data = await res.json();
+  const raw = await res.text();
+  let data = {};
+  try {
+    data = raw ? JSON.parse(raw) : {};
+  } catch {
+    if (!res.ok) throw Error(`Server returned HTTP ${res.status}. Please try again.`);
+    throw Error("Received an unexpected response from the server.");
+  }
   if (!res.ok) {
     if (res.status === 401 && user) {
       user = null;
+      souvenirCart = [];
       modal.close();
       renderAuth();
       prepareForms(app);
@@ -240,6 +252,51 @@ function openModal(title, content, wide = false) {
   modal.className = wide ? "wide" : "";
   prepareForms(modal);
   if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
+}
+function openDiningDialog(title, markup, wide = true) {
+  openModal(title, markup, wide);
+  modal.scrollTop = 0;
+  const heading = modal.querySelector("#modal-title");
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+function clearDiningIntent() {
+  pendingDining = false;
+  try { sessionStorage.removeItem("albichide-dining-signin"); } catch {}
+}
+function showDiningBooking() {
+  if (!user) {
+    pendingDining = true;
+    pendingBooking = null;
+    try {
+      sessionStorage.setItem("albichide-dining-signin", "1");
+      sessionStorage.removeItem("azure-pending-stay");
+    } catch {}
+    modal.close();
+    authTab = "login";
+    location.hash = "signin";
+    return;
+  }
+  if (user.role !== "Guest") return;
+  openDiningDialog("Reserve a table", diningBookingForm(user, state?.reservations || []));
+  bindDiningDate(modal.querySelector("#dining-booking-form"));
+}
+async function showDiningBookings(confirmation) {
+  const owner = user?.id;
+  const { reservations } = await api("/dining/reservations");
+  if (user?.id !== owner) return;
+  if (state) state.diningReservations = reservations;
+  const summary = document.querySelector("#upcoming");
+  if (summary) summary.innerHTML = upcoming(reservations);
+  openDiningDialog("My table bookings", guestDiningBookings(reservations, confirmation));
+}
+async function showDiningReview(id) {
+  const reviewer = user?.id;
+  const { reservations } = await api("/dining/reservations");
+  if (user?.id !== reviewer) return;
+  const row = reservations.find(item => item.id === id);
+  if (row) openDiningDialog("Review table booking", diningReviewForm(row), false);
 }
 function openSouvenirCart(mode = "Purchase") {
   const stays = (state?.reservations || []).filter(stay => stay.status === "Checked in");
@@ -247,17 +304,17 @@ function openSouvenirCart(mode = "Purchase") {
     openModal("Souvenir cart", '<p class="notice">Your cart is empty.</p>', true);
     return;
   }
-  const total = round(souvenirCart.reduce((sum, item) => sum + item.price * item.quantity, 0));
+  const cartTotal = round(souvenirCart.reduce((sum, item) => sum + item.price * item.quantity, 0));
   openModal("Souvenir cart", `<form id="souvenir-order-form" data-request="${crypto.randomUUID()}">
     ${errorMarkup}<div class="souvenir-cart-lines">${souvenirCart.map(item =>
-      `<div class="souvenir-cart-line"><div><strong>${e(item.name)}</strong><span>${money(item.price)} × ${item.quantity}</span></div><strong>${money(item.price * item.quantity)}</strong><button type="button" class="icon-btn" data-action="souvenir-cart-remove" data-id="${e(item.productId)}" aria-label="Remove ${e(item.name)}">×</button></div>`
+      `<div class="souvenir-cart-line"><div><strong>${e(item.name)}</strong><span>${money(item.price)} × ${item.quantity}</span></div><div class="cart-qty-controls"><button type="button" class="icon-btn" data-action="souvenir-cart-qty" data-delta="-1" data-id="${e(item.productId)}" aria-label="Decrease ${e(item.name)} quantity">−</button><span class="cart-qty-value">${item.quantity}</span><button type="button" class="icon-btn" data-action="souvenir-cart-qty" data-delta="1" data-id="${e(item.productId)}" aria-label="Increase ${e(item.name)} quantity">+</button></div><strong>${money(round(item.price * item.quantity))}</strong><button type="button" class="icon-btn" data-action="souvenir-cart-remove" data-id="${e(item.productId)}" aria-label="Remove ${e(item.name)}">×</button></div>`
     ).join("")}</div>
     <label>Order type<select name="mode"><option ${mode === "Purchase" ? "selected" : ""}>Purchase</option><option ${mode === "Reserve" ? "selected" : ""}>Reserve</option></select></label>
     ${stays.length ? `<label>Checked-in stay<select name="reservationId">${stays.map(stay =>
       `<option value="${e(stay.id)}">${e(stay.roomId)} · ${e(stay.id)}</option>`).join("")}</select></label>` :
       '<p class="notice warning">Souvenirs can be added to a room bill only for a checked-in stay. Check in at reception first.</p>'}
-    <div class="souvenir-cart-summary"><span>${mode === "Reserve" ? "Full amount charged to room fee for 24-hour hold" : "Amount charged to room fee"}</span><strong>${money(total)}</strong></div>
-    <div class="modal-footer"><button type="button" class="btn secondary" data-action="close-modal">Continue shopping</button><button type="submit" class="btn primary" ${stays.length ? "" : "disabled"}>${mode === "Reserve" ? "Pay & reserve" : "Add to room bill"}</button></div>
+    <div class="souvenir-cart-summary"><span data-cart-mode-note>${mode === "Reserve" ? "Full amount charged to room fee for 24-hour hold" : "Amount charged to room fee"}</span><strong>${money(cartTotal)}</strong></div>
+    <div class="modal-footer"><button type="button" class="btn secondary" data-action="close-modal">Continue shopping</button><button type="submit" class="btn primary" data-cart-submit ${stays.length ? "" : "disabled"}>${mode === "Reserve" ? "Pay & reserve" : "Add to room bill"}</button></div>
   </form>`, true);
 }
 function formError(err) {
@@ -326,6 +383,7 @@ function renderAuth(email = "") {
   app.innerHTML = authShell({
     title: registering ? "Create your account" : "Sign in",
     description: picked ? "Your room choice is saved. You can review the price before confirming."
+      : pendingDining ? "Use a guest account to request a restaurant table."
       : registering ? "Book rooms and keep your reservations and receipts in one place."
       : "Manage your stay or open your staff workspace.",
     content: `${summary}
@@ -376,12 +434,22 @@ function workspaceNav(items) {
     ["Management", items.filter(([id]) => ["reports", "team", "settings"].includes(id))],
     ["Outlets", items.filter(([id]) => salesPages.includes(id))],
   ];
-  const openReservations = state.reservations.filter(stay => !CLOSED.includes(stay.status)).length;
+  const counts = {
+    reservations: { n: state.reservations.filter(stay => !CLOSED.includes(stay.status)).length, label: "open bookings", alert: false },
+    payments: { n: (state.paymentRequests || []).filter(p => p.status === "Pending").length, label: "pending payment reviews", alert: true },
+    restaurant: { n: (state.diningReservations || []).filter(r => r.status === "Pending").length, label: "pending table requests", alert: true },
+    rooms: { n: cleaningQueue(state.rooms, state.reservations).length, label: "rooms in cleaning queue", alert: true },
+    maintenance: { n: (state.maintenance || []).filter(t => t.status !== "Resolved" && t.priority === "Urgent").length, label: "urgent repair tickets", alert: true },
+  };
   return groups.filter(([label, links]) => links.length || label === "Operations").map(([label, links]) =>
     `<div class="workspace-nav-group"><p class="nav-label">${label}</p><nav aria-label="${label}">
-      ${links.map(([id, glyph, name]) => `<a href="#${id}" class="nav-link${page === id ? " active" : ""}" ${page === id ? 'aria-current="page"' : ""}>
-        ${icon(glyph)}<span>${name}</span>${id === "reservations" ? `<span class="nav-count" aria-label="${openReservations} open bookings">${openReservations}</span>` : ""}
-      </a>`).join("")}
+      ${links.map(([id, glyph, name]) => {
+        const badge = counts[id];
+        const showBadge = badge && (id === "reservations" || badge.n > 0);
+        return `<a href="#${id}" class="nav-link${page === id ? " active" : ""}" ${page === id ? 'aria-current="page"' : ""}>
+        ${icon(glyph)}<span>${name}</span>${showBadge ? `<span class="nav-count${badge.alert && badge.n > 0 ? " waiting" : ""}" aria-label="${badge.n} ${badge.label}">${badge.n}</span>` : ""}
+      </a>`;
+      }).join("")}
       ${label === "Operations" ? `<button type="button" class="nav-link map-nav-button" data-action="resort-map" aria-haspopup="dialog">${icon("info")}<span>Resort map</span></button>` : ""}
     </nav></div>`
   ).join("");
@@ -454,6 +522,7 @@ function render() {
   const description = {
     dashboard: date(today(), { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + " · Philippine time",
     reservations: "Find bookings and check deposits.",
+    restaurant: "Review table bookings, update the menu and record sales.",
     stays: "Track check-ins, check-outs and balances.",
     rooms: "Check which rooms are ready for guests.",
     payments: "Verify payments and print receipts.",
@@ -463,13 +532,19 @@ function render() {
     calendar: "See bookings across rooms and dates.",
     maintenance: "Track repairs and follow up with staff.",
   }[page] || "Purchases charged to a room appear on the guest’s bill.";
-  const actions = outlet || ["settings", "maintenance"].includes(page) || !isFrontDesk(user)
+  const actions = outlet || ["settings", "maintenance"].includes(page)
     ? ""
+    : page === "rooms" ? (isHousekeeping(user) ? button("Print cleaning sheet", "print-cleaning-sheet", "", "secondary", "print") + button("Cleaning queue", "room-filter", "Housekeeping", "primary", "bed") : "")
+    : !isFrontDesk(user) ? ""
     : page === "team" ? button("Add team member", "new-user", "", "primary", "plus")
-    : page === "reports" ? button("Print or save PDF", "print-report", "", "secondary", "print")
+    : page === "reports" ? ""
+    : page === "payments" ? button("Review payments", "billing-review", "", "primary", "wallet")
+    : page === "stays" ? button("Print shift sheet", "print-shift-sheet", "", "secondary", "print") + button("New reservation", "new-booking", "", "primary", "plus")
     : (["reservations", "calendar"].includes(page) ? button("Group booking", "new-group", "", "secondary", "team") : "")
       + button("New reservation", "new-booking", "", "primary", "plus");
-  const content = outlet ? outletWorkspace(page, state) : {
+  const content = outlet
+    ? (page === "restaurant" ? diningQueue(state.diningReservations || []) : "") + outletWorkspace(page, state)
+    : {
     calendar: () => calendarMarkup(state, calendarStart),
     maintenance: () => maintenanceMarkup(state),
     dashboard, reservations: reservationsPage, stays: staysPage, rooms: roomsPage,
@@ -499,7 +574,7 @@ function render() {
           <button class="avatar small profile-trigger" data-action="account" aria-label="Open account menu" title="Account and sign out">${e(initials(user.name))}</button>
         </div>
       </header>
-      <main class="main-content${outlet ? "" : " operations-view"}" data-page="${e(page)}">
+      <main class="main-content${outlet ? " outlet-view" : " operations-view"}" data-page="${e(page)}">
         <div class="page-heading"><div>${outlet ? `<p class="eyebrow">${e(title.toUpperCase())}</p>` : ""}
           <h1>${heading}</h1><p class="muted">${description}</p>
         </div>${actions}</div>
@@ -591,6 +666,20 @@ function guestStays() {
   </div>`;
 }
 
+function upcoming(rows) {
+  const stay = state.reservations.filter(r => !CLOSED.includes(r.status))
+    .sort(byArrival)[0];
+  const dining = nextDining(rows);
+  if (!stay && !dining) return "";
+  const deposit = stay && (pending(stay.id) ? "Payment under review" :
+    stay.status === "Pending deposit" ? money(Math.max(0, round(stay.deposit-paid(stay)))) + " deposit due" :
+    paid(stay) >= stay.deposit ? "Deposit covered" : "Balance " + money(balance(stay)));
+  return `<section class="itinerary"><h2>Upcoming</h2>
+    ${stay ? `<div><strong>Room ${e(stay.roomId)} · ${e(stay.status)}</strong>
+      <p>${displayStayDate(stay.arrival)} – ${displayStayDate(stay.departure)}</p>
+      <p>${deposit}</p></div>` : ""}${dining}</section>`;
+}
+
 function renderGuestPage() {
   const isPayments = page === "payments";
   if (!isPayments) page = "reservations";
@@ -599,14 +688,17 @@ function renderGuestPage() {
       <div><p class="eyebrow">${e(user.name)} · GUEST ACCOUNT</p>
       <h1>${isPayments ? "Payments & receipts" : "My stays"}</h1>
       <p>${isPayments ? "Check your balance, track a payment or print a receipt." : "Manage your bookings, send a deposit reference and plan your arrival."}</p></div>
-      ${isPayments || state.reservations.length ? '<a class="btn primary" href="#resort-book">Book a stay</a>' : ""}
-    </div>${isPayments ? paymentsPage() : guestStays()}</main>${guestFooter({ contact: receptionContact(), user })}</div>`;
+      <div class="dining-booking-actions">
+        ${isPayments ? "" : '<button type="button" class="btn secondary" data-action="dining-list">My table bookings</button>'}
+        ${isPayments || state.reservations.length ? '<a class="btn primary" href="#resort-book">Book a stay</a>' : ""}
+      </div>
+    </div>${isPayments ? paymentsPage() : `<div id="upcoming">${upcoming(state.diningReservations || [])}</div>` + guestStays()}</main>${guestFooter({ contact: receptionContact(), user })}</div>`;
   prepareForms(app);
   labelTables();
 }
 function labelTables() {
   // Preserve real column headings when ordinary tables stack on smaller screens.
-  for (const table of app.querySelectorAll(".operations-view table:not(.booking-calendar), .guest-account-main .table-scroll table")) {
+  for (const table of app.querySelectorAll(".main-content table:not(.booking-calendar), .guest-account-main .table-scroll table")) {
     table.setAttribute("role", "table");
     for (const group of table.querySelectorAll("thead, tbody, tfoot")) group.setAttribute("role", "rowgroup");
     for (const row of table.rows) row.setAttribute("role", "row");
@@ -657,6 +749,7 @@ function reserveRoom(id, requestedGuests = null) {
     return;
   }
   if (!user) {
+    clearDiningIntent();
     pendingBooking = draft;
     try {
       sessionStorage.setItem("azure-pending-stay", JSON.stringify(draft));
@@ -710,13 +803,10 @@ function paintRoomCollection({ animate = false } = {}) {
     const body = nextCard.querySelector(".stay-card-body");
     body.classList.toggle("results-entering", animate);
     card.querySelector(".stay-card-body").replaceWith(body);
+    nextCard.replaceWith(card);
   }
-  oldResults.querySelector(".no-rooms-note")?.remove();
-  const note = nextResults.querySelector(".no-rooms-note");
-  if (note) {
-    note.classList.toggle("results-entering", animate);
-    oldResults.append(note);
-  }
+  nextResults.querySelector(".no-rooms-note")?.classList.toggle("results-entering", animate);
+  oldResults.replaceWith(nextResults);
 }
 async function searchStays(form, { scroll = true, quiet = false, animate = false } = {}) {
   clearTimeout(searchTimer);
@@ -968,7 +1058,7 @@ function paymentsPage() {
     due = state.reservations
       .filter((r) => !CLOSED.includes(r.status))
       .reduce((s, r) => s + balance(r), 0);
-  return `<section class="kpi-grid three">${kpi("Payments recorded", money(collection), "All recorded receipts, before refunds", "wallet")}${kpi("Outstanding balance", money(due), "Active bookings only", "clock", "purple")}${kpi("Refunds recorded", money(refunds), "Approved refunds on closed bookings", "chart", "green")}</section>${requests.length ? `<section class="card"><div class="card-heading"><div><h3>Payment verification <span class="count-chip">${requests.length}</span></h3><p>${staff() ? "Verify the money was received before approving." : "Your reference has been submitted for staff verification."}</p></div></div><div class="table-scroll"><table><thead><tr><th>Booking</th><th>Method & reference</th><th>Amount</th><th>Status</th><th>Review</th></tr></thead><tbody>${requests.map((p) => `<tr><td><strong>${e(booking(p.reservationId)?.guest)}</strong><small>${e(p.reservationId)}</small></td><td>${e(p.method)}<small>${e(p.reference)}</small></td><td><strong>${money(p.amount)}</strong></td><td>${pill(p.status)}</td><td>${staff() ? button("Review", "review-payment", p.id, "table-btn") : button("View stay", "folio", p.reservationId, "table-btn")}</td></tr>`).join("")}</tbody></table></div></section>` : ""}<section class="card"><div class="card-heading"><div><h3>Payment receipts</h3><p>A receipt is created for every verified payment</p></div>${staff() ? button("Export CSV", "export-payments", "", "secondary", "download") : ""}</div>${receipts.length ? `<div class="table-scroll"><table><thead><tr><th>Receipt</th><th>Guest / booking</th><th>Date</th><th>Method</th><th>Amount</th><th>Receipt</th></tr></thead><tbody>${receipts.map((p) => `<tr><td><strong>${e(p.id)}</strong></td><td>${e(p.r.guest)}<small>${e(p.r.id)}</small></td><td>${date(p.date)}</td><td>${e(p.method)}</td><td><strong>${money(p.amount)}</strong></td><td>${button("Print", "receipt", p.r.id + ":" + p.id, "table-btn", "print")}</td></tr>`).join("")}</tbody></table></div>` : empty("No payments recorded", "Verified payments will appear here.")}</section>${admin() ? refundTable() : ""}`;
+  return `<section class="kpi-grid three">${kpi("Payments recorded", money(collection), "All recorded receipts, before refunds", "wallet")}${kpi("Outstanding balance", money(due), "Active bookings only", "clock", "purple")}${kpi("Refunds recorded", money(refunds), "Approved refunds on closed bookings", "chart", "green")}</section>${requests.length ? `<section class="card" tabindex="-1" id="payment-review"><div class="card-heading"><div><h3>Payment verification <span class="count-chip">${requests.length}</span></h3><p>${staff() ? "Verify the money was received before approving." : "Your reference has been submitted for staff verification."}</p></div></div><div class="table-scroll"><table><thead><tr><th>Booking</th><th>Method & reference</th><th>Amount</th><th>Status</th><th>Review</th></tr></thead><tbody>${requests.map((p) => `<tr><td><strong>${e(booking(p.reservationId)?.guest)}</strong><small>${e(p.reservationId)}</small></td><td>${e(p.method)}<small>${e(p.reference)}</small></td><td><strong>${money(p.amount)}</strong></td><td>${pill(p.status)}</td><td>${staff() ? button("Review", "review-payment", p.id, "table-btn") : button("View stay", "folio", p.reservationId, "table-btn")}</td></tr>`).join("")}</tbody></table></div></section>` : ""}<section class="card" tabindex="-1" id="receipt-list"><div class="card-heading"><div><h3>Payment receipts</h3><p>A receipt is created for every verified payment</p></div>${staff() ? button("Export CSV", "export-payments", "", "secondary", "download") : ""}</div>${receipts.length ? `<div class="table-scroll"><table><thead><tr><th>Receipt</th><th>Guest / booking</th><th>Date</th><th>Method</th><th>Amount</th><th>Receipt</th></tr></thead><tbody>${receipts.map((p) => `<tr><td><strong>${e(p.id)}</strong></td><td>${e(p.r.guest)}<small>${e(p.r.id)}</small></td><td>${date(p.date)}</td><td>${e(p.method)}</td><td><strong>${money(p.amount)}</strong></td><td>${button("Print", "receipt", p.r.id + ":" + p.id, "table-btn", "print")}</td></tr>`).join("")}</tbody></table></div>` : empty("No payments recorded", "Verified payments will appear here.")}</section>${admin() ? refundTable() : ""}`;
 }
 function refundTable() {
   const rows = state.reservations.filter(
@@ -987,10 +1077,13 @@ function reportsPage() {
     <label>From<input type="date" name="from" value="${reportFrom}" required></label>
     <label>To<input type="date" name="to" value="${reportTo}" required></label>
     <button class="btn primary" type="submit">Apply dates</button>
-    ${button("Export bookings", "export-bookings", "", "secondary", "download")}
-    ${button("Export daily totals", "export-daily", "", "secondary", "download")}
     </form>
     ${reportAnalytics(data)}
+    <div class="report-tools">
+    ${button("Print or save PDF", "print-report", "", "secondary", "print")}
+    ${button("Export bookings", "export-bookings", "", "secondary", "download")}
+    ${button("Export daily totals", "export-daily", "", "secondary", "download")}
+    </div>
     <section class="card"><div class="card-heading"><div><h3>Arrivals in this period</h3><p>${e(data.period)}</p></div></div>${bookingTable(data.stays)}</section>`;
 }
 function settingsPage() {
@@ -1008,7 +1101,7 @@ function teamPage() {
           .replace(
             "Cancelled",
             "Disabled",
-          )}</td><td>${u.id === user.id ? '<span class="muted">Your account</span>' : button(u.enabled ? "Disable" : "Enable", "toggle-user", u.id, "table-btn")}</td></tr>`,
+          )}</td><td><div class="outlet-actions">${button("Edit / reset", "edit-user", u.id, "table-btn")}${u.id === user.id ? '<span class="muted">Your account</span>' : button(u.enabled ? "Disable" : "Enable", "toggle-user", u.id, "table-btn")}</div></td></tr>`,
     )
     .join("")}</tbody></table></div></section><div class="permission-grid">${[
     [
@@ -1210,7 +1303,7 @@ function showFolio(id) {
             })
             .join("")}</ol>`
         : ""
-    }<div class="folio-top"><div><h3>${e(r.guest)}</h3><p>${e(room.name)} · Room ${r.roomId} · ${r.guests} guest${r.guests > 1 ? "s" : ""}</p><p>${date(r.arrival, { month: "long", day: "numeric", year: "numeric" })} – ${date(r.departure, { month: "long", day: "numeric", year: "numeric" })} · ${r.nights} night${r.nights === 1 ? "" : "s"}</p></div>${pill(r.status)}</div>${r.groupId ? `<p class="muted">Group booking ${e(r.groupId)}</p>` : ""}${r.status === "Pending deposit" && !paid(r) && !pending(r.id) && Number.isFinite(expiryOf(r)) ? `<p class="muted">Deposit due ${new Intl.DateTimeFormat("en-PH", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Manila" }).format(expiryOf(r))} Philippine time.</p>` : ""}${r.preArrival ? `<div class="notice compact"><p><strong>Arrival details sent</strong> ${e(r.preArrival.eta || "Time to be confirmed")} ${e(r.preArrival.notes)}</p></div>` : ""}${splitSummary(r, isFrontDesk(user))}${r.returningPreferences ? `<div class="notice compact"><p><strong>Guest’s saved preferences</strong> ${e(r.returningPreferences)}</p></div>` : ""}${r.notes ? `<div class="notice compact">${icon("info")}<p>${e(r.notes)}</p></div>` : ""}${r.status === "Checked in" && r.departure < today() ? '<div class="notice warning"><p>This stay is overdue. The room remains blocked. Review any extra-night charges with the guest before check-out.</p></div>' : ""}<div class="folio-summary"><div><small>Room & booked bedding</small><strong>${money(r.accommodation)}</strong></div><div><small>Paid</small><strong>${money(paid(r))}</strong></div><div><small>${closed && r.status !== "Checked out" ? "Funds held after refunds" : "Outstanding balance"}</small><strong>${money(closed && r.status !== "Checked out" ? paid(r) - refunded(r) : balance(r))}</strong></div></div><div class="bill-lines"><div><span>${r.nights} night${r.nights === 1 ? "" : "s"} × ${money(r.rate)}</span><strong>${money(r.roomTotal)}</strong></div>${r.extras ? `<div><span>Booked bedding / mattresses / beds</span><strong>${money(r.extras)}</strong></div>` : ""}${r.charges.map((c) => `<div><span>${e(c.description)} <small>${c.quantity} × ${money(c.unitPrice)} · ${e(c.source)}</small></span><strong>${money(c.quantity * c.unitPrice)}</strong></div>`).join("")}<div class="bill-total"><span>Bill total</span><strong>${money(total(r))}</strong></div></div>${r.payments.length ? `<h3 class="form-section-title">Verified payments</h3><div class="bill-lines">${r.payments.map((p) => `<div><span>${e(p.id)} <small>${date(p.date)} · ${e(p.method)}${p.reference ? " · " + e(p.reference) : ""}</small></span><strong>${money(p.amount)}</strong>${button("Receipt", "receipt", r.id + ":" + p.id, "table-btn")}</div>`).join("")}</div>` : ""}${requests.length ? `<h3 class="form-section-title">Payment submissions</h3>${requests.map((p) => `<div class="request-line"><span>${e(p.method)} · ${e(p.reference)} · ${money(p.amount)}</span>${pill(p.status)}</div>`).join("")}` : ""}${r.refunds?.length ? `<h3 class="form-section-title">Recorded refunds</h3>${r.refunds.map((p) => `<p>${date(p.date)} · ${money(p.amount)} · ${e(p.reason)}</p>`).join("")}` : ""}${["Cancelled", "No-show"].includes(r.status) ? '<div class="notice compact"><p>This booking is closed. Any funds held require an admin refund review under the agreed cancellation policy.</p></div>' : ""}<div class="modal-footer wrap"><div class="button-group">${button("Print bill", "print-folio", id, "secondary", "print")}${isFrontDesk(user) && !closed ? button("Edit stay", "amend", id, "secondary") : ""}${isFrontDesk(user) && r.status === "Checked in" && balance(r) ? button("Split bill", "split", id, "secondary") : ""}${["Confirmed", "Pending deposit"].includes(r.status) ? button("Pre-arrival details", "pre-arrival", id, "secondary") : ""}${!closed && balance(r) > 0 && !pending(id) ? button(staff() ? "Record payment" : "Submit payment reference", staff() ? "payment" : "payment-request", id, "primary", "wallet") : ""}${pending(id) ? '<span class="pill amber">Payment verification pending</span>' : ""}${eligible ? button("Check in guest", "check-in", id, "primary", "key") : ""}${staff() && r.status === "Checked in" ? button("Add room charge", "charge", id, "secondary", "plus") + button("Check out guest", "check-out", id, balance(r) ? "secondary" : "primary", "check") : ""}</div><div class="button-group">${["Pending deposit", "Confirmed"].includes(r.status) ? button("Cancel booking", "cancel", id, "danger-text") : ""}${staff() && ["Pending deposit", "Confirmed"].includes(r.status) && r.arrival < today() ? button("Mark no-show", "no-show", id, "danger-text") : ""}</div></div>`,
+    }<div class="folio-top"><div><h3>${e(r.guest)}</h3><p>${e(room.name)} · Room ${r.roomId} · ${r.guests} guest${r.guests > 1 ? "s" : ""}</p><p>${date(r.arrival, { month: "long", day: "numeric", year: "numeric" })} – ${date(r.departure, { month: "long", day: "numeric", year: "numeric" })} · ${r.nights} night${r.nights === 1 ? "" : "s"}</p></div>${pill(r.status)}</div>${r.groupId ? `<p class="muted">Group booking ${e(r.groupId)}</p>` : ""}${r.status === "Pending deposit" && !paid(r) && !pending(r.id) && Number.isFinite(expiryOf(r)) ? `<p class="muted">Deposit due ${new Intl.DateTimeFormat("en-PH", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Manila" }).format(expiryOf(r))} Philippine time.</p>` : ""}${r.preArrival ? `<div class="notice compact"><p><strong>Arrival details sent</strong> ${e(r.preArrival.eta || "Time to be confirmed")} ${e(r.preArrival.notes)}</p></div>` : ""}${splitSummary(r, isFrontDesk(user))}${r.returningPreferences ? `<div class="notice compact"><p><strong>Guest’s saved preferences</strong> ${e(r.returningPreferences)}</p></div>` : ""}${r.notes ? `<div class="notice compact">${icon("info")}<p>${e(r.notes)}</p></div>` : ""}${r.status === "Checked in" && r.departure < today() ? '<div class="notice warning"><p>This stay is overdue. The room remains blocked. Review any extra-night charges with the guest before check-out.</p></div>' : ""}${eligible && room.condition !== "Ready" ? `<div class="notice warning"><p>Room ${e(room.id)} is currently marked <strong>${e(room.condition)}</strong>. Mark it Ready in Rooms before checking the guest in.</p></div>` : ""}<div class="folio-summary"><div><small>Room & booked bedding</small><strong>${money(r.accommodation)}</strong></div><div><small>Paid</small><strong>${money(paid(r))}</strong></div><div><small>${closed && r.status !== "Checked out" ? "Funds held after refunds" : "Outstanding balance"}</small><strong>${money(closed && r.status !== "Checked out" ? paid(r) - refunded(r) : balance(r))}</strong></div></div><div class="bill-lines"><div><span>${r.nights} night${r.nights === 1 ? "" : "s"} × ${money(r.rate)}</span><strong>${money(r.roomTotal)}</strong></div>${r.extras ? `<div><span>Booked bedding / mattresses / beds</span><strong>${money(r.extras)}</strong></div>` : ""}${r.charges.map((c) => `<div><span>${e(c.description)} <small>${c.quantity} × ${money(c.unitPrice)} · ${e(c.source)}</small></span><strong>${money(c.quantity * c.unitPrice)}</strong></div>`).join("")}${(r.discounts || []).map((d) => `<div><span>Discount: ${e(d.label)}${d.reference ? ` <small>ID ${e(d.reference)}</small>` : ""}</span><strong>−${money(d.amount)}</strong></div>`).join("")}<div class="bill-total"><span>Bill total</span><strong>${money(total(r))}</strong></div></div>${r.payments.length ? `<h3 class="form-section-title">Verified payments</h3><div class="bill-lines">${r.payments.map((p) => `<div><span>${e(p.id)} <small>${date(p.date)} · ${e(p.method)}${p.reference ? " · " + e(p.reference) : ""}</small></span><strong>${money(p.amount)}</strong>${button("Receipt", "receipt", r.id + ":" + p.id, "table-btn")}</div>`).join("")}</div>` : ""}${requests.length ? `<h3 class="form-section-title">Payment submissions</h3>${requests.map((p) => `<div class="request-line"><span>${e(p.method)} · ${e(p.reference)} · ${money(p.amount)}</span>${pill(p.status)}</div>`).join("")}` : ""}${r.refunds?.length ? `<h3 class="form-section-title">Recorded refunds</h3>${r.refunds.map((p) => `<p>${date(p.date)} · ${money(p.amount)} · ${e(p.reason)}</p>`).join("")}` : ""}${r.history?.length ? `<h3 class="form-section-title">Stay changes</h3><div class="bill-lines">${r.history.slice(-5).reverse().map((h) => `<div><span>Room ${e(h.from.roomId)} → ${e(h.to.roomId)} <small>${e(h.from.arrival)}–${e(h.from.departure)} → ${e(h.to.arrival)}–${e(h.to.departure)}</small></span><small>${e(new Date(h.at).toLocaleString("en-PH"))}</small></div>`).join("")}</div>` : ""}${["Cancelled", "No-show"].includes(r.status) ? '<div class="notice compact"><p>This booking is closed. Any funds held require an admin refund review under the agreed cancellation policy.</p></div>' : ""}<div class="modal-footer wrap"><div class="button-group">${button("Print bill", "print-folio", id, "secondary", "print")}${isFrontDesk(user) && !closed ? button("Edit stay", "amend", id, "secondary") : ""}${isFrontDesk(user) && !closed && balance(r) > 0 ? button("Apply discount", "discount", id, "secondary") : ""}${isFrontDesk(user) && r.status === "Checked in" && balance(r) ? button("Split bill", "split", id, "secondary") : ""}${["Confirmed", "Pending deposit"].includes(r.status) ? button("Pre-arrival details", "pre-arrival", id, "secondary") : ""}${!closed && balance(r) > 0 && !pending(id) ? button(staff() ? "Record payment" : "Submit payment reference", staff() ? "payment" : "payment-request", id, "primary", "wallet") : ""}${pending(id) ? '<span class="pill amber">Payment verification pending</span>' : ""}${eligible ? button("Check in guest", "check-in", id, "primary", "key") : ""}${staff() && r.status === "Checked in" ? button("Add room charge", "charge", id, "secondary", "plus") + button("Check out guest", "check-out", id, balance(r) ? "secondary" : "primary", "check") : ""}</div><div class="button-group">${["Pending deposit", "Confirmed"].includes(r.status) ? button("Cancel booking", "cancel", id, "danger-text") : ""}${staff() && ["Pending deposit", "Confirmed"].includes(r.status) && r.arrival < today() ? button("Mark no-show", "no-show", id, "danger-text") : ""}</div></div>`,
     true,
   );
 }
@@ -1218,16 +1311,34 @@ function paymentForm(id, request = false, shareNumber = null) {
   const r = booking(id);
   const share = shareNumber && splitShares(r).find(item => item.number === shareNumber && !item.paid);
   if (shareNumber && !share) throw Error("That share was already paid or the split changed.");
-  const amount = share ? share.amount : r.status === "Pending deposit" ? round(r.deposit - paid(r)) : balance(r);
+  const depositDue = round(r.deposit - paid(r));
+  const fullDue = balance(r);
+  const canChooseFull = !share && r.status === "Pending deposit" && depositDue > 0 && depositDue < fullDue;
+  const amount = share ? share.amount : r.status === "Pending deposit" ? depositDue : fullDue;
   openModal(
     request ? "Submit payment reference" : "Record a verified payment",
-    `<form id="payment-form" data-id="${e(id)}" data-request="${request}">${share ? `<input type="hidden" name="splitShare" value="${share.number}"><input type="hidden" name="splitId" value="${e(r.folioSplit.id)}"><p>Share ${share.number} · ${money(share.amount)}</p>` : ""}<p class="form-error" role="alert" hidden></p><div class="notice compact">${icon("info")}<p>${request ? "Transfer funds through the resort’s confirmed payment instructions, then submit your transaction reference. This form does not move money." : "Confirm the money has been received before recording this payment. For card payments use the terminal reference only."}</p></div><p class="payment-instructions">${e(state.settings?.paymentInstructions || "Contact reception for payment instructions.")}</p><p class="muted">${e(state.settings?.contact || "")}</p><p><strong>${e(r.guest)}</strong> · ${e(r.id)}</p><label>Amount (${r.status === "Pending deposit" ? "50% accommodation deposit" : "remaining balance up to " + money(balance(r))})<input name="amount" type="number" min="0.01" step="0.01" max="${balance(r)}" value="${amount}" ${r.status === "Pending deposit" || share ? "readonly" : ""} required></label><label>Payment method<select name="method">${(request ? ["GCash", "Bank transfer"] : ["Cash", "GCash", "Bank transfer", "Card"]).map((m) => `<option>${m}</option>`).join("")}</select></label><label>Transaction reference ${request ? "" : "(required for non-cash)"}<input name="reference" maxlength="100" ${request ? "required" : ""} placeholder="Reference number from the transaction"></label><div class="modal-footer"><button class="btn primary" type="submit">${request ? "Submit for verification" : "Record payment & create receipt"}</button></div></form>`,
+    `<form id="payment-form" data-id="${e(id)}" data-request="${request}">${share ? `<input type="hidden" name="splitShare" value="${share.number}"><input type="hidden" name="splitId" value="${e(r.folioSplit.id)}"><p>Share ${share.number} · ${money(share.amount)}</p>` : ""}<p class="form-error" role="alert" hidden></p><div class="notice compact">${icon("info")}<p>${request ? "Transfer funds through the resort’s confirmed payment instructions, then submit your transaction reference. This form does not move money." : "Confirm the money has been received before recording this payment. For card payments use the terminal reference only."}</p></div><p class="payment-instructions">${e(state.settings?.paymentInstructions || "Contact reception for payment instructions.")}</p><p class="muted">${e(state.settings?.contact || "")}</p><p><strong>${e(r.guest)}</strong> · ${e(r.id)}</p>${canChooseFull ? `<label>Payment option<select data-payment-option><option value="${depositDue}">50% deposit (${money(depositDue)})</option><option value="${fullDue}">Pay in full (${money(fullDue)})</option></select></label>` : ""}<label>Amount (${r.status === "Pending deposit" ? "50% deposit or full balance" : "remaining balance up to " + money(fullDue)})<input name="amount" type="number" min="0.01" step="0.01" max="${fullDue}" value="${amount}" ${r.status === "Pending deposit" || share ? "readonly" : ""} required></label><label>Payment method<select name="method">${(request ? ["GCash", "Bank transfer"] : ["Cash", "GCash", "Bank transfer", "Card"]).map((m) => `<option>${m}</option>`).join("")}</select></label><label>Transaction reference ${request ? "" : "(required for non-cash)"}<input name="reference" maxlength="100" ${request ? "required" : ""} placeholder="Reference number from the transaction"></label><div class="modal-footer"><button class="btn primary" type="submit">${request ? "Submit for verification" : "Record payment & create receipt"}</button></div></form>`,
   );
 }
 function chargeForm(id) {
+  const presets = [
+    ["Early check-in fee", 500],
+    ["Late check-out fee", 500],
+    ["Extra towel & linen set", 150],
+    ["Lost keycard replacement", 300],
+  ];
   openModal(
     "Add a front desk charge",
-    `<form id="charge-form" data-id="${e(id)}"><p class="form-error" role="alert" hidden></p><p class="muted">Record an agreed fee or additional bedding. Prices entered here are per unit for the complete charge.</p><label>Description<input name="description" required maxlength="120" placeholder="e.g. Extra mattress, 2 nights"></label><div class="form-grid"><label>Quantity<input name="quantity" type="number" min="1" max="100" value="1" required></label><label>Unit price (PHP)<input name="unitPrice" type="number" min="0.01" step="0.01" required></label></div><div class="modal-footer"><button class="btn primary" type="submit">Add to room bill</button></div></form>`,
+    `<form id="charge-form" data-id="${e(id)}"><p class="form-error" role="alert" hidden></p><p class="muted">Record an agreed fee or additional bedding. Prices entered here are per unit for the complete charge.</p><div class="preset-row">${presets.map(([label, price]) => `<button type="button" class="btn secondary" data-action="charge-preset" data-label="${e(label)}" data-price="${price}">${e(label)} · ${money(price).replace(".00", "")}</button>`).join("")}</div><label>Description<input name="description" required maxlength="120" placeholder="e.g. Extra mattress, 2 nights"></label><div class="form-grid"><label>Quantity<input name="quantity" type="number" min="1" max="100" value="1" required></label><label>Unit price (PHP)<input name="unitPrice" type="number" min="0.01" step="0.01" required></label></div><div class="modal-footer"><button class="btn primary" type="submit">Add to room bill</button></div></form>`,
+  );
+}
+function discountForm(id) {
+  const r = booking(id);
+  const due = balance(r);
+  const scPwd = Math.min(due, round(r.accommodation * 0.2));
+  openModal(
+    "Apply bill discount",
+    `<form id="discount-form" data-id="${e(id)}"><p class="form-error" role="alert" hidden></p><p class="muted">Current balance: <strong>${money(due)}</strong>. Verify eligible Senior Citizen / PWD ID or management approval before applying.</p><div class="preset-row"><button type="button" class="btn secondary" data-action="discount-preset" data-label="Senior Citizen discount (20%)" data-amount="${scPwd}">Senior Citizen 20% (${money(scPwd)})</button><button type="button" class="btn secondary" data-action="discount-preset" data-label="PWD discount (20%)" data-amount="${scPwd}">PWD 20% (${money(scPwd)})</button><button type="button" class="btn secondary" data-action="discount-preset" data-label="Promotional discount" data-amount="">Custom promo</button></div><label>Discount description<input name="label" required maxlength="100" placeholder="e.g. Senior Citizen discount (20%)"></label><label>Discount amount (PHP)<input name="amount" type="number" min="0.01" max="${due}" step="0.01" required></label><label>ID number or approval note (optional)<input name="reference" maxlength="80" placeholder="OSCA / PWD ID or promo code"></label><div class="modal-footer"><button type="submit" class="btn primary">Apply discount</button></div></form>`,
   );
 }
 function manageRoom(id) {
@@ -1259,7 +1370,9 @@ function confirmAction(id, action) {
     ],
     cancel: [
       "Cancel this reservation?",
-      `The room will be released. Verified payments remain on record for admin refund review; no automatic refund is made.`,
+      !staff() && r.arrival <= today()
+        ? `This stay begins today or earlier. The room will be released and any verified payments remain subject to the resort’s cancellation policy (${state.settings?.cancellationPolicy || "contact reception for refund review"}).`
+        : `The room will be released. Verified payments remain on record for admin refund review; no automatic refund is made.`,
     ],
     "no-show": [
       "Mark this booking as a no-show?",
@@ -1293,8 +1406,153 @@ function printFolio(id) {
   const r = booking(id);
   printable(
     "Guest room bill",
-    `<p><strong>${e(r.guest)}</strong> · ${e(r.id)}<br>Room ${r.roomId} · ${date(r.arrival)} – ${date(r.departure)}<br>Status: ${e(r.status)}</p><table><thead><tr><th>Description</th><th>Amount</th></tr></thead><tbody><tr><td>${r.nights} room nights × ${money(r.rate)}</td><td>${money(r.roomTotal)}</td></tr><tr><td>Booked bedding / beds</td><td>${money(r.extras)}</td></tr>${r.charges.map((c) => `<tr><td>${e(c.description)} (${c.quantity} × ${money(c.unitPrice)}) · ${e(c.source)}</td><td>${money(c.quantity * c.unitPrice)}</td></tr>`).join("")}<tr><td><strong>Total bill</strong></td><td><strong>${money(total(r))}</strong></td></tr><tr><td>Verified payments</td><td>${money(paid(r))}</td></tr><tr><td>Refunds recorded</td><td>${money(refunded(r))}</td></tr><tr><td><strong>${["Cancelled", "No-show"].includes(r.status) ? "Funds held pending policy review" : "Balance due"}</strong></td><td><strong>${money(["Cancelled", "No-show"].includes(r.status) ? paid(r) - refunded(r) : balance(r))}</strong></td></tr></tbody></table>`,
+    `<p><strong>${e(r.guest)}</strong> · ${e(r.id)}<br>Room ${r.roomId} · ${date(r.arrival)} – ${date(r.departure)}<br>Status: ${e(r.status)}</p><table><thead><tr><th>Description</th><th>Amount</th></tr></thead><tbody><tr><td>${r.nights} room nights × ${money(r.rate)}</td><td>${money(r.roomTotal)}</td></tr><tr><td>Booked bedding / beds</td><td>${money(r.extras)}</td></tr>${r.charges.map((c) => `<tr><td>${e(c.description)} (${c.quantity} × ${money(c.unitPrice)}) · ${e(c.source)}</td><td>${money(c.quantity * c.unitPrice)}</td></tr>`).join("")}${(r.discounts || []).map((d) => `<tr><td>Discount: ${e(d.label)}${d.reference ? ` (ID ${e(d.reference)})` : ""}</td><td>−${money(d.amount)}</td></tr>`).join("")}<tr><td><strong>Total bill</strong></td><td><strong>${money(total(r))}</strong></td></tr><tr><td>Verified payments</td><td>${money(paid(r))}</td></tr><tr><td>Refunds recorded</td><td>${money(refunded(r))}</td></tr><tr><td><strong>${["Cancelled", "No-show"].includes(r.status) ? "Funds held pending policy review" : "Balance due"}</strong></td><td><strong>${money(["Cancelled", "No-show"].includes(r.status) ? paid(r) - refunded(r) : balance(r))}</strong></td></tr></tbody></table>`,
   );
+}
+function printShiftSheet() {
+  const groups = frontDeskGroups(state.reservations);
+  const section = (title, rows) => `<h3>${title} (${rows.length})</h3>${rows.length ? `<table><thead><tr><th>Booking</th><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th>Balance</th></tr></thead><tbody>${rows.map(r => `<tr><td>${e(r.id)}</td><td>${e(r.guest)} (${r.guests})</td><td>${e(r.roomId)} · ${e(roomOf(r)?.name)}</td><td>${e(r.arrival)} – ${e(r.departure)}</td><td>${e(r.status)}${r.preArrival?.eta ? ` · ETA ${e(r.preArrival.eta)}` : ""}</td><td>${money(balance(r))}</td></tr>`).join("")}</tbody></table>` : '<p class="muted">None scheduled.</p>'}`;
+  printable(
+    "Front desk shift sheet",
+    section("Arrivals & check-ins due", groups.arrivals) +
+      section("Departures due (including overdue)", groups.departures) +
+      section("Stayovers in house", groups.stayovers),
+    "Internal front desk shift manifest.",
+  );
+}
+function printCleaningSheet() {
+  const queue = cleaningQueue(state.rooms, state.reservations);
+  const openTickets = (state.maintenance || []).filter(t => t.status !== "Resolved");
+  printable(
+    "Housekeeping & maintenance sheet",
+    `<h3>Cleaning priority queue (${queue.length})</h3>${queue.length ? `<table><thead><tr><th>Room</th><th>Type</th><th>Current condition</th><th>Next confirmed arrival</th></tr></thead><tbody>${queue.map(({ room, nextArrival }) => `<tr><td>${e(room.id)} · ${e(room.name)}</td><td>${e(room.type)} · ${e(room.category)}</td><td>${e(room.condition)}</td><td>${nextArrival ? date(nextArrival) : "No confirmed arrival"}</td></tr>`).join("")}</tbody></table>` : '<p class="muted">All rooms are ready.</p>'}<h3>Open maintenance tickets (${openTickets.length})</h3>${openTickets.length ? `<table><thead><tr><th>Room</th><th>Priority</th><th>Issue</th><th>Assigned to</th><th>Status</th></tr></thead><tbody>${openTickets.map(t => `<tr><td>${e(t.roomId)}</td><td>${e(t.priority)}</td><td>${e(t.title)}</td><td>${e(t.assignedTo || "Unassigned")}</td><td>${e(t.status)}</td></tr>`).join("")}</tbody></table>` : '<p class="muted">No open maintenance tickets.</p>'}`,
+    "Internal housekeeping shift checklist.",
+  );
+}
+function bindGroupForm(form) {
+  if (!form) return;
+  let availableIds = null;
+  let request = 0;
+  const quoteBox = form.querySelector("[data-group-quote]");
+  const roomSelects = [...form.querySelectorAll("[data-group-room]")];
+  const guestInputs = [...form.querySelectorAll("[data-group-guests]")];
+
+  function updatePreview() {
+    const arrival = form.elements.arrival.value;
+    const departure = form.elements.departure.value;
+    const pickedIds = new Set();
+    let totalRoomCost = 0;
+    let totalExtras = 0;
+    let totalRooms = 0;
+    let totalGuests = 0;
+    let issue = "";
+    try {
+      const stayNights = nights(arrival, departure);
+      if (arrival < today()) throw Error("Choose today or a future arrival date.");
+      roomSelects.forEach((select, index) => {
+        const roomId = select.value;
+        const guestField = guestInputs[index];
+        if (!roomId) {
+          guestField.max = "12";
+          return;
+        }
+        if (pickedIds.has(roomId)) issue ||= `Room ${roomId} is selected more than once.`;
+        pickedIds.add(roomId);
+        const room = state.rooms.find(item => item.id === roomId);
+        if (!room) return;
+        guestField.max = String(room.capacity);
+        const guests = Number(guestField.value);
+        if (!Number.isInteger(guests) || guests < 1 || guests > room.capacity)
+          issue ||= `Room ${room.id} holds up to ${room.capacity} guest${room.capacity === 1 ? "" : "s"}.`;
+        if (availableIds && !availableIds.includes(roomId))
+          issue ||= `Room ${room.id} is unavailable for ${arrival} – ${departure}.`;
+        const addons = room.type === "Family" && guests === 5 ? { mattress: 1 } : {};
+        const q = quote(room, arrival, departure, addons);
+        totalRoomCost = round(totalRoomCost + q.roomTotal);
+        totalExtras = round(totalExtras + q.extras);
+        totalRooms++;
+        totalGuests += guests;
+      });
+      if (issue) {
+        quoteBox.textContent = issue;
+      } else if (totalRooms < 2) {
+        quoteBox.textContent = `Selected ${totalRooms} room (${stayNights} night${stayNights === 1 ? "" : "s"}). Choose at least 2 different rooms.`;
+      } else {
+        const grandTotal = round(totalRoomCost + totalExtras);
+        const deposit = round(grandTotal * 0.5);
+        quoteBox.textContent = `${totalRooms} rooms · ${totalGuests} guests · ${stayNights} night${stayNights === 1 ? "" : "s"} · Combined total ${money(grandTotal)} · 50% deposit ${money(deposit)}`;
+      }
+    } catch (err) {
+      quoteBox.textContent = err.message;
+    }
+  }
+
+  async function checkAvailability() {
+    const version = ++request;
+    const arrival = form.elements.arrival.value;
+    const departure = form.elements.departure.value;
+    availableIds = null;
+    try {
+      nights(arrival, departure);
+      if (arrival < today()) return updatePreview();
+      quoteBox.textContent = "Checking room availability…";
+      const data = await api(`/availability?arrival=${encodeURIComponent(arrival)}&departure=${encodeURIComponent(departure)}`);
+      if (version !== request || !form.isConnected) return;
+      availableIds = data.rooms;
+      for (const select of roomSelects) {
+        for (const option of select.options) {
+          if (!option.value) continue;
+          const room = state.rooms.find(r => r.id === option.value);
+          if (!room) continue;
+          const free = availableIds.includes(option.value);
+          option.disabled = !free;
+          option.textContent = `${room.id} · ${room.name} · Up to ${room.capacity}${free ? "" : " (Unavailable)"}`;
+        }
+      }
+    } catch {}
+    updatePreview();
+  }
+
+  form.addEventListener("input", event => {
+    if (["arrival", "departure"].includes(event.target.name)) {
+      if (event.target.name === "arrival" && form.elements.departure.value <= form.elements.arrival.value) {
+        try { form.elements.departure.value = shiftDate(form.elements.arrival.value, 1); } catch {}
+      }
+      checkAvailability();
+    } else updatePreview();
+  });
+  form.addEventListener("change", event => {
+    if (["arrival", "departure"].includes(event.target.name)) checkAvailability();
+    else updatePreview();
+  });
+  checkAvailability();
+}
+async function openAuditModal(initialQuery = "") {
+  const renderRows = (events) => events.length
+    ? `<div class="table-scroll"><table><thead><tr><th>Who</th><th>Action</th><th>When</th></tr></thead><tbody>${events.map((a) => `<tr><td>${e(a.name || "System")}</td><td>${e(a.action)}<small>${e(a.details)}</small></td><td>${e(new Date(a.created_at).toLocaleString("en-PH"))}</td></tr>`).join("")}</tbody></table></div>`
+    : empty("No matching activity", "Try another staff name, action, or booking ID.");
+  const { events } = await api(`/audit?limit=200&q=${encodeURIComponent(initialQuery)}`);
+  openModal(
+    "Recent activity",
+    `<div class="audit-toolbar"><label class="search-field">${icon("search")}<input id="audit-search" type="search" value="${e(initialQuery)}" placeholder="Filter by staff name, action, or ID…" aria-label="Filter activity log"></label></div><div id="audit-results">${renderRows(events)}</div>`,
+    true,
+  );
+  let auditReq = 0;
+  let auditTimer;
+  modal.querySelector("#audit-search")?.addEventListener("input", event => {
+    clearTimeout(auditTimer);
+    const term = event.target.value;
+    auditTimer = setTimeout(async () => {
+      const seq = ++auditReq;
+      try {
+        const next = await api(`/audit?limit=200&q=${encodeURIComponent(term)}`);
+        if (seq === auditReq && modal.open) {
+          const box = modal.querySelector("#audit-results");
+          if (box) box.innerHTML = renderRows(next.events);
+        }
+      } catch {}
+    }, 220);
+  });
 }
 function csv(name, rows) {
   const text = rows
@@ -1376,8 +1634,10 @@ document.addEventListener("click", async (event) => {
     if (action === "browse-outlet" && Object.hasOwn(OUTLETS, id)) {
       const { products } = await api(`/catalogue/${id}`);
       if (id === "restaurant") {
-        openModal("Restaurant", diningPreview(products), true);
+        openModal("Restaurant", diningPreview(products, { canBook: !staff(), signedIn: Boolean(user) }), true);
         modal.classList.add("restaurant-dialog");
+        const reserve = modal.querySelector('[data-action="dining-book"]');
+        if (reserve) modal.querySelector(".modal-heading").append(reserve);
         modal.scrollTop = 0;
         bindDiningFilters(modal.querySelector(".menu-sample"), products);
         return;
@@ -1389,6 +1649,18 @@ document.addEventListener("click", async (event) => {
         user,
         orders: state?.souvenirOrders || [],
       }), true);
+    }
+    if (action === "dining-book") showDiningBooking();
+    if (action === "dining-staff-new" && canRunOutlet(user, "restaurant")) {
+      openDiningDialog("New table reservation", staffDiningBookingForm(state?.reservations || []), false);
+      bindDiningDate(modal.querySelector("#dining-booking-form"));
+    }
+    if (action === "dining-list" && user?.role === "Guest") await showDiningBookings();
+    if (action === "dining-review" && canRunOutlet(user, "restaurant")) await showDiningReview(id);
+    if (action === "dining-cancel" && user?.role === "Guest") {
+      const { reservations } = await api("/dining/reservations");
+      const row = reservations.find(item => item.id === id);
+      if (row) openDiningDialog("Cancel table booking", diningCancelForm(row), false);
     }
     if (action === "souvenir-slide") {
       const gallery = b.closest("[data-souvenir-gallery]");
@@ -1402,23 +1674,38 @@ document.addEventListener("click", async (event) => {
     }
     if (action === "souvenir-add-cart") {
       if (!user) { location.hash = "signin"; return; }
+      if (user.role !== "Guest") throw Error("Switch to a guest account to place a souvenir room order.");
       const product = souvenirProducts.find(item => item.id === id);
       if (!product?.available) throw Error("This souvenir is not available.");
+      const maxQty = typeof product.stock === "number" ? product.stock : 100;
       const existing = souvenirCart.find(item => item.productId === id);
-      if (existing) existing.quantity = Math.min(existing.quantity + 1, product.stock);
+      if (existing) existing.quantity = Math.min(existing.quantity + 1, maxQty);
       else souvenirCart.push({ productId: id, name: product.name, price: product.price, quantity: 1 });
       openSouvenirCart();
     }
+    if (action === "souvenir-cart-qty") {
+      const delta = Number(b.dataset.delta || 0);
+      const item = souvenirCart.find(entry => entry.productId === id);
+      const currentMode = modal.querySelector('#souvenir-order-form select[name="mode"]')?.value || "Purchase";
+      if (item) {
+        const nextQty = item.quantity + delta;
+        if (nextQty <= 0) souvenirCart = souvenirCart.filter(entry => entry.productId !== id);
+        else item.quantity = Math.min(100, nextQty);
+      }
+      openSouvenirCart(currentMode);
+    }
     if (action === "souvenir-reserve") {
       if (!user) { location.hash = "signin"; return; }
+      if (user.role !== "Guest") throw Error("Switch to a guest account to reserve a souvenir.");
       const product = souvenirProducts.find(item => item.id === id);
       if (!product?.available) throw Error("This souvenir is not available.");
       souvenirCart = [{ productId: id, name: product.name, price: product.price, quantity: 1 }];
       openSouvenirCart("Reserve");
     }
     if (action === "souvenir-cart-remove") {
+      const currentMode = modal.querySelector('#souvenir-order-form select[name="mode"]')?.value || "Purchase";
       souvenirCart = souvenirCart.filter(item => item.productId !== id);
-      openSouvenirCart();
+      openSouvenirCart(currentMode);
     }
     if (action === "room-gallery") {
       const style = ROOM_STYLES.find(item => item.image === id);
@@ -1431,7 +1718,17 @@ document.addEventListener("click", async (event) => {
     if (action === "outlet-product") openModal("Product details", productForm(state.outlets?.[page]?.products.find(item => item.id === id)));
     if (action === "outlet-sale") openModal("Record sale", saleForm(state.outlets[page].products.find(item => item.id === id), state));
     if (action === "outlet-reverse") openModal("Reverse sale", reverseForm(state.outlets[page].sales.find(item => item.id === id)));
-    if (action === "new-group") openModal("New group booking", groupForm(state.rooms), true);
+    if (action === "new-group") {
+      openModal("New group booking", groupForm(state.rooms), true);
+      bindGroupForm(modal.querySelector("#group-form"));
+    }
+    if (action === "print-shift-sheet") printShiftSheet();
+    if (action === "print-cleaning-sheet") printCleaningSheet();
+    if (action === "billing-review") {
+      const target = document.querySelector("#payment-review, #receipt-list");
+      target?.focus();
+      target?.scrollIntoView({block:"center"});
+    }
     if (action === "calendar-week") { calendarStart = id; render(); }
     if (action === "amend") openModal("Edit stay", amendForm(booking(id), state.rooms));
     if (action === "split") openModal("Split room bill", splitForm(booking(id)));
@@ -1463,6 +1760,9 @@ document.addEventListener("click", async (event) => {
       mapCooling = staySearch.category;
       openModal("Explore Albichide", renderResortMap(id, mapCooling), true);
       modal.classList.add("resort-map-dialog");
+      modal.querySelector("#place-picker").addEventListener("change", event => {
+        [...modal.querySelectorAll(".map-place")].find(pin => pin.dataset.id === event.target.value)?.click();
+      });
       modal.scrollTop = 0;
     }
     if (action === "map-place" || action === "map-cooling") {
@@ -1471,6 +1771,7 @@ document.addEventListener("click", async (event) => {
       if (place && (!changingCooling || ROOM_CATEGORIES.includes(id))) {
         if (changingCooling) mapCooling = id;
         const detail = modal.querySelector("#map-place-detail");
+        modal.querySelector("#place-picker").value = place.id;
         modal.querySelectorAll(".map-place").forEach(node => node.setAttribute("aria-pressed", String(node.dataset.id === place.id)));
         detail.innerHTML = renderMapPreview(place, { category: mapCooling, animate: true });
         if (changingCooling) {
@@ -1599,6 +1900,23 @@ document.addEventListener("click", async (event) => {
     if (["check-in", "check-out", "cancel", "no-show"].includes(action))
       confirmAction(id, action);
     if (action === "charge") chargeForm(id);
+    if (action === "charge-preset") {
+      const form = modal.querySelector("#charge-form");
+      if (form) {
+        form.elements.description.value = b.dataset.label || "";
+        form.elements.unitPrice.value = b.dataset.price || "";
+        form.elements.description.focus();
+      }
+    }
+    if (action === "discount") discountForm(id);
+    if (action === "discount-preset") {
+      const form = modal.querySelector("#discount-form");
+      if (form) {
+        form.elements.label.value = b.dataset.label || "";
+        if (b.dataset.amount) form.elements.amount.value = b.dataset.amount;
+        form.elements.amount.focus();
+      }
+    }
     if (action === "manage-room") manageRoom(id);
     if (action === "open-queue") roomFilter = "Housekeeping";
     if (action === "room-filter") {
@@ -1615,6 +1933,7 @@ document.addEventListener("click", async (event) => {
       await post("/logout");
       user = null;
       state = null;
+      souvenirCart = [];
       catalogue = await api("/catalogue");
       modal.close();
       page = "resort";
@@ -1624,8 +1943,18 @@ document.addEventListener("click", async (event) => {
     if (action === "account")
       openModal(
         "Your account",
-        `<p><strong>${e(user.name)}</strong><br>${e(user.email)} · ${e(user.role)}</p>${user.role === "Guest" ? button("Stay preferences", "preferences", "", "secondary") : ""}${mailAvailable ? (user.emailVerified ? '<p class="muted">Email verified</p>' : button("Verify email", "send-verification", "", "secondary")) : ""}<form id="password-form"><p class="form-error" role="alert" hidden></p><label>Current password<input type="password" name="current" autocomplete="current-password" maxlength="128" required></label><label>New password<input type="password" name="password" minlength="10" maxlength="128" autocomplete="new-password" required></label>${showPassword}<div class="modal-footer">${button("Sign out", "logout", "", "secondary", "logout")}<button type="submit" class="btn primary">Change password</button></div></form>`,
+        `<p><strong>${e(user.name)}</strong><br>${e(user.email)} · ${e(user.role)}</p><div class="outlet-actions">${user.role === "Guest" ? button("Stay preferences", "preferences", "", "secondary") : ""}${mailAvailable ? (user.emailVerified ? '<span class="pill green">Email verified</span>' : button("Verify email", "send-verification", "", "secondary")) : ""}</div><form id="profile-form" class="workflow-form"><p class="form-error" role="alert" hidden></p><h3 class="form-section-title">Profile details</h3><label>Full name<input name="name" maxlength="80" value="${e(user.name)}" required></label><label>Mobile number<input name="phone" type="tel" maxlength="40" value="${e(user.phone || "")}"></label><button type="submit" class="btn secondary">Save profile</button></form><form id="password-form"><p class="form-error" role="alert" hidden></p><h3 class="form-section-title">Change password</h3><label>Current password<input type="password" name="current" autocomplete="current-password" maxlength="128" required></label><label>New password<input type="password" name="password" minlength="10" maxlength="128" autocomplete="new-password" required></label>${showPassword}<div class="modal-footer">${button("Sign out", "logout", "", "secondary", "logout")}<button type="submit" class="btn primary">Change password</button></div></form>`,
       );
+    if (action === "edit-user") {
+      const u = users.find((x) => x.id === id);
+      if (u) {
+        const isStaffAccount = u.role !== "Guest";
+        openModal(
+          `Manage ${u.name}`,
+          `<form id="edit-user-form" data-id="${e(id)}" class="workflow-form"><p class="form-error" role="alert" hidden></p><p class="muted">${e(u.email)} · ${e(u.role)}</p><label>Full name<input name="name" maxlength="80" value="${e(u.name)}" required></label><label>Mobile number<input name="phone" type="tel" maxlength="40" value="${e(u.phone || "")}"></label>${isStaffAccount && u.id !== user.id ? `<div class="workflow-fields"><label>Role<select name="role"><option ${u.role === "Employee" ? "selected" : ""}>Employee</option><option ${u.role === "Admin" ? "selected" : ""}>Admin</option></select></label><label>Department<select name="department">${DEPARTMENTS.map(item => `<option ${(u.department || "General") === item ? "selected" : ""}>${e(item)}</option>`).join("")}</select></label></div>` : ""}<label>Reset password (optional)<input type="password" name="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="Leave blank to keep current password"><small>Setting a new password signs this account out everywhere.</small></label>${showPassword}<div class="modal-footer"><button type="submit" class="btn primary">Save account changes</button></div></form>`,
+        );
+      }
+    }
     if (action === "new-user")
       openModal(
         "Add a team member",
@@ -1652,16 +1981,7 @@ document.addEventListener("click", async (event) => {
         `<form id="refund-form" data-id="${e(id)}"><p class="form-error" role="alert" hidden></p><p>Held amount: <strong>${money(paid(r) - refunded(r))}</strong>. Send the approved refund through your payment channel first, then record it here.</p><label>Refund amount<input type="number" name="amount" min="0.01" step="0.01" max="${paid(r) - refunded(r)}" value="${paid(r) - refunded(r)}" required></label><label>Reason / refund reference<textarea name="reason" maxlength="200" required></textarea></label><div class="modal-footer"><button type="submit" class="btn primary">Record refund</button></div></form>`,
       );
     }
-    if (action === "audit") {
-      const events = (await api("/audit")).events;
-      openModal(
-        "Recent activity",
-        events.length
-          ? `<div class="table-scroll"><table><thead><tr><th>Who</th><th>Action</th><th>When</th></tr></thead><tbody>${events.map((a) => `<tr><td>${e(a.name)}</td><td>${e(a.action)}<small>${e(a.details)}</small></td><td>${e(new Date(a.created_at).toLocaleString("en-PH"))}</td></tr>`).join("")}</tbody></table></div>`
-          : empty("No activity yet"),
-        true,
-      );
-    }
+    if (action === "audit") await openAuditModal();
     if (action === "export-payments")
       csv("albichide-payments.csv", [
         [
@@ -1695,6 +2015,7 @@ document.addEventListener("click", async (event) => {
           "Departure",
           "Status",
           "Accommodation PHP",
+          "Discounts PHP",
           "Bill PHP",
           "Paid PHP",
           "Refunds PHP",
@@ -1707,6 +2028,7 @@ document.addEventListener("click", async (event) => {
           r.departure,
           r.status,
           r.accommodation,
+          discountTotal(r),
           total(r),
           paid(r),
           refunded(r),
@@ -1724,11 +2046,34 @@ document.addEventListener("click", async (event) => {
   }
 });
 document.addEventListener("change", async (event) => {
+  if (event.target.form?.id === "amend-form") {
+    delete event.target.form.dataset.preview;
+    const saveBtn = event.target.form.querySelector('[value="save"]');
+    if (saveBtn) saveBtn.disabled = true;
+    const quoteBox = event.target.form.querySelector("[data-amend-quote]");
+    if (quoteBox) quoteBox.textContent = "";
+  }
+  const modeSelect = event.target.closest('#souvenir-order-form select[name="mode"]');
+  if (modeSelect) {
+    const form = modeSelect.form;
+    const isReserve = modeSelect.value === "Reserve";
+    const note = form?.querySelector("[data-cart-mode-note]");
+    const btn = form?.querySelector("[data-cart-submit]");
+    if (note) note.textContent = isReserve ? "Full amount charged to room fee for 24-hour hold" : "Amount charged to room fee";
+    if (btn) btn.textContent = isReserve ? "Pay & reserve" : "Add to room bill";
+    return;
+  }
+  const paymentOption = event.target.closest("[data-payment-option]");
+  if (paymentOption?.form) {
+    paymentOption.form.elements.amount.value = paymentOption.value;
+    return;
+  }
   const select = event.target.closest(".souvenir-order-status");
   if (!select) return;
   try {
     await change(`/outlets/souvenir/orders/${select.dataset.orderId}/status`, { status: select.value }, "Souvenir purchase status updated.");
   } catch (error) {
+    if (select.dataset.currentStatus) select.value = select.dataset.currentStatus;
     toast(error.message, true);
   }
 });
@@ -1754,11 +2099,34 @@ document.addEventListener("submit", async (event) => {
   const input = Object.fromEntries(new FormData(form));
   if (form.id === "payment-form")
     input.requestId = form.dataset.requestId ||= crypto.randomUUID();
-  const submit = form.querySelector('[type="submit"]');
+  const submit = event.submitter instanceof HTMLButtonElement
+    ? event.submitter
+    : form.querySelector('[type="submit"]');
   if (submit) submit.disabled = true;
   const box = form.querySelector(".form-error");
   if (box) box.hidden = true;
   try {
+    if (form.id === "dining-booking-form") {
+      if (form.dataset.staff === "true") {
+        await change("/dining/reservations", { ...input, requestId: form.dataset.request }, "Table reservation saved.");
+      } else {
+        const { reservation } = await post("/dining/reservations", { ...input, requestId: form.dataset.request });
+        if (form.isConnected) await showDiningBookings(reservation);
+      }
+    }
+    if (form.id === "dining-review-form" || form.id === "dining-cancel-form") {
+      const cancelling = form.id === "dining-cancel-form";
+      const path = `/dining/reservations/${form.dataset.id}`;
+      const data = {
+        ...input, revision: Number(form.dataset.revision),
+        ...(cancelling && { status: "Cancelled" }),
+      };
+      if (cancelling) {
+        await api(path, { method: "PUT", body: JSON.stringify(data) });
+        if (form.isConnected) await showDiningBookings();
+        toast("Table booking cancelled.");
+      } else await change(path, data, "Table booking updated.", "PUT");
+    }
     if (form.id === "outlet-product-form") await change(`/outlets/${page}/products`, {
       ...input, productId: form.dataset.id, version: form.dataset.version, active: form.elements.active.checked,
     }, "Product saved.");
@@ -1779,9 +2147,14 @@ document.addEventListener("submit", async (event) => {
     }
     if (form.id === "amend-form") {
       const endpoint = `/reservations/${form.dataset.id}`;
-      if (event.submitter?.value === "save") await change(`${endpoint}/amend`, { ...input, preview: JSON.parse(form.dataset.preview || "null") }, "Stay updated.");
+      const payload = {
+        ...input,
+        addons: Object.fromEntries(ADDONS.map(a => [a.id, Number(input[`addon-${a.id}`] || 0)])),
+        useRoomRate: form.elements.useRoomRate?.checked === true,
+      };
+      if (event.submitter?.value === "save") await change(`${endpoint}/amend`, { ...payload, preview: JSON.parse(form.dataset.preview || "null") }, "Stay updated.");
       else {
-        const preview = await post(`${endpoint}/preview-change`, input);
+        const preview = await post(`${endpoint}/preview-change`, payload);
         if (![...new FormData(form)].every(([key, value]) => value === input[key])) return;
         form.dataset.preview = JSON.stringify(preview);
         form.querySelector("[data-amend-quote]").textContent =
@@ -1837,6 +2210,10 @@ document.addEventListener("submit", async (event) => {
       page = ["reservations", "payments"].includes(page) ? page : "dashboard";
       history.replaceState(null, "", "#" + page);
       await refresh();
+      if (pendingDining) {
+        clearDiningIntent();
+        if (user.role === "Guest") showDiningBooking();
+      }
       if (pendingBooking) {
         const resume = pendingBooking;
         pendingBooking = null;
@@ -1875,6 +2252,31 @@ document.addEventListener("submit", async (event) => {
         { ...input, source: "Front desk" },
         "Room charge added.",
       );
+    if (form.id === "discount-form")
+      await change(
+        `/reservations/${form.dataset.id}/discount`,
+        input,
+        "Discount applied to room bill.",
+      );
+    if (form.id === "profile-form") {
+      const updated = await api("/me", { method: "PUT", body: JSON.stringify(input) });
+      user = updated.user;
+      modal.close();
+      await refresh();
+      toast("Profile details updated.");
+    }
+    if (form.id === "edit-user-form") {
+      const payload = { name: input.name, phone: input.phone };
+      if (input.role) payload.role = input.role;
+      if (input.department) payload.department = input.department;
+      if (input.password) payload.password = input.password;
+      await change(
+        `/users/${form.dataset.id}`,
+        payload,
+        input.password ? "Account updated and password reset." : "Account updated.",
+        "PUT",
+      );
+    }
     if (form.id === "room-form") {
       const { condition, rate } = input;
       const update = { condition };
@@ -1926,7 +2328,12 @@ document.addEventListener("submit", async (event) => {
   } catch (err) {
     formError(err);
   } finally {
-    if (submit) submit.disabled = false;
+    if (submit) {
+      const keepDisabled =
+        (form.id === "booking-form" && !form.dataset.quotedRate) ||
+        (form.id === "amend-form" && submit.value === "save" && !form.dataset.preview);
+      submit.disabled = keepDisabled;
+    }
   }
 });
 document.addEventListener(
@@ -2020,6 +2427,7 @@ document.addEventListener("input", (event) => {
   }
 });
 window.addEventListener("hashchange", () => {
+  if (modal.open) modal.close();
   page = location.hash.slice(1) || "dashboard";
   query = "";
   const section = resortSectionForHash(page);

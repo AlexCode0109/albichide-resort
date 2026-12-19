@@ -1,0 +1,106 @@
+.dining-menu-actions, .dining-booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.dining-booking-actions { justify-content: flex-end; margin-top: 8px; }
+.dining-booking-actions .btn, .dining-menu-actions .btn { min-height: 44px; }
+.dining-booking-layout {
+  display: grid;
+  grid-template-columns: minmax(0, .65fr) minmax(0, 1fr);
+  gap: clamp(16px, 2.7vw, 30px);
+  align-items: stretch;
+}
+.dining-booking-photo {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: 52% 50%;
+  border-radius: 8px;
+}
+.dining-booking-intro { margin: 0; color: var(--muted); line-height: 1.55; }
+.dining-booking-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.dining-booking-fields label { margin: 0; min-width: 0; }
+.dining-booking-fields :is(input, select, textarea) { width: 100%; min-width: 0; }
+.dining-full { grid-column: 1 / -1; }
+.dining-reservation-list { display: grid; gap: 10px; }
+.dining-reservation {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 14px 16px;
+  overflow-wrap: anywhere;
+}
+.dining-reservation-heading { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.dining-reservation h3, .dining-review-summary h3 { font: 500 1.55rem/1.1 var(--serif); margin: 4px 0 8px; }
+.dining-reservation p, .dining-review-summary p { margin: 0 0 4px; }
+.dining-reference { color: var(--muted); font-size: .73rem; letter-spacing: .05em; }
+.dining-when { font-weight: 600; }
+.dining-reservation .dining-note, .dining-review-summary .dining-note {
+  background: var(--surface-soft);
+  border-radius: 5px;
+  padding: 8px 10px;
+  margin-top: 8px;
+  white-space: pre-wrap;
+}
+.dining-reservation .btn { margin-top: 10px; min-height: 42px; }
+.dining-status {
+  display: inline-block;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: .73rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dining-status.pending { background: #f5e2ba; color: #583b0a; border-color: #d5bb82; }
+.dining-status.confirmed { background: #dce8d7; color: #234733; border-color: #adc6ac; }
+.dining-empty { margin: 0; padding: 14px; color: var(--muted); background: var(--surface-soft); border-radius: 6px; }
+.dining-history { margin-top: 14px; }
+.dining-history summary { cursor: pointer; padding: 9px 0; font-weight: 600; }
+.dining-cancel-link {
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dining-receipt {
+  display: grid;
+  gap: 3px;
+  margin: 0 0 12px;
+  padding: 12px 15px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.dining-queue > .dining-reservation-list, .dining-queue > .dining-history { margin-inline: 16px; }
+.dining-queue > :last-child { margin-bottom: 16px; }
+.dining-review-summary { border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+#dining-review-form:has(option[value="Declined"]:checked) .dining-tables-field { display: none; }
+@media (max-width: 680px) {
+  .dining-booking-layout { grid-template-columns: minmax(0, 1fr); }
+  .dining-booking-photo { height: clamp(88px, 18vw, 135px); }
+  #dining-booking-form .dining-booking-actions .btn {
+    flex: 1 1 125px;
+    min-width: 0;
+    padding-inline: 9px;
+    white-space: normal;
+    text-align: center;
+  }
+}
+@media (max-width: 380px) {
+  .dining-booking-fields { grid-template-columns: minmax(0, 1fr); }
+  .dining-booking-actions { justify-content: stretch; }
+  .dining-booking-actions .btn { flex: 1 1 auto; }
+}

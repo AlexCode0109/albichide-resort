@@ -1,4 +1,4 @@
-# Albichide Resort v1.8.5 · UI refresh
+# Albichide Resort v1.8.7 · UI refresh
 
 Albichide manages a pool resort with a public website, a guest account area, and a staff workspace. Four room types, a shared SQLite database, and light and dark themes ship with the project. The initial room catalogue has 12 rooms. Review their prices before accepting bookings.
 
@@ -23,6 +23,10 @@ Open http://localhost:3000. On a fresh local database, the first account becomes
 | Administrator | All operations, reports, refunds, staff access, resort settings, audit and backups |
 
 The API enforces departmental permissions. The app uses salted password hashes and expiring HTTP-only session cookies. Team & access creates staff accounts.
+
+## Dining reservations
+
+Guests can request a table and follow its status in **My table bookings**. Restaurant staff review requests and assign tables in the workspace. See [outlet integration](docs/TEAM_INTEGRATION.md#table-requests) for the full workflow.
 
 ## Stays and payments
 

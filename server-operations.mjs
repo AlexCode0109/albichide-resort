@@ -6,7 +6,7 @@ import * as rules from "./public/js/domain.js";
 import * as work from "./public/js/workflows.js";
 import { DEFAULT_SOUVENIRS } from "./public/js/souvenir-shop.js";
 
-export function openOperations({ db, dataDir, load, transaction, body, json, ownReservation, audit }) {
+export function openOperations({ db, dataDir, load, transaction, body, json, ownReservation, audit, mail }) {
   db.exec(`CREATE TABLE IF NOT EXISTS maintenance_photos(
     ticket_id TEXT PRIMARY KEY, mime TEXT NOT NULL, bytes BLOB NOT NULL
   )`);
@@ -169,6 +169,9 @@ export function openOperations({ db, dataDir, load, transaction, body, json, own
         for (const stay of group.reservations) stay.userId = account?.id || null;
         return group;
       });
+      if (mail) {
+        for (const stay of result.reservations) mail.enqueue(stay, "received");
+      }
       json(res, 201, result);
       return true;
     }
@@ -199,7 +202,7 @@ export function openOperations({ db, dataDir, load, transaction, body, json, own
     }
     if (method !== "POST" || isPhoto) return false;
     const input = await body(req, 1700000);
-    const image = maintenancePhoto(input.photo);
+    const image = ticketId ? null : maintenancePhoto(input.photo);
     const result = transaction(user, ticketId ? "Updated maintenance ticket" : "Reported maintenance", state => {
       state.maintenance ||= [];
       const room = state.rooms.find(item => item.id === input.roomId);

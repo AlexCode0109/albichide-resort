@@ -1,6 +1,6 @@
 import { money, today, shiftDate, nights } from "./domain.js";
 import { photoSources } from "./photos.js";
-import { renderResortGallery } from "./resort-gallery.js?v=1.8.5";
+import { renderResortGallery } from "./resort-gallery.js?v=1.8.7";
 
 import { experiencesMarkup, galleryMarkup, roomPhotoFile } from "./resort-extras.js";
 
@@ -96,7 +96,9 @@ export function roomCardState(rooms, style, search, availableIds, checked) {
 export function roomCollection({ rooms, search, availableIds = null, checked = false, loading = false }) {
   search = normalizeStaySearch(search);
   const choices = roomChoices(rooms, search, availableIds);
-  const cards = ROOM_STYLES.map(style => {
+  const matches = [], others = [];
+  const duration = Object.keys(validateStaySearch(search)).length ? 0 : nights(search.arrival, search.departure);
+  for (const style of ROOM_STYLES) {
     const result = roomCardState(rooms, style, search, availableIds, checked);
     const { room, status, alternative } = result;
     const cap = room?.capacity || ({Single:1,"Double / Couple":2,Family:5,Company:12})[style.type];
@@ -122,8 +124,11 @@ export function roomCollection({ rooms, search, availableIds = null, checked = f
     }
     const photo = roomPhotoFile(style.image, search.category);
     const cooling = search.category === "Air-conditioned" ? "Air-conditioned" : "Without air conditioning";
-    return `<article class="stay-card" data-room-type="${escape(style.type)}"><div class="stay-photo"><img src="assets/${photo}"${photoSources("assets/" + photo, "(max-width: 680px) 47vw, (max-width: 1800px) 24vw, 420px")} alt="Illustrative ${escape(style.name.toLowerCase())} · ${escape(cooling.toLowerCase())}" loading="lazy" decoding="async" width="1536" height="1024"><span class="stay-cooling">${cooling}</span></div><div class="stay-card-body"><h3>${style.name}</h3><p class="stay-rate">${room ? `From <strong>${money(room.rate).replace(".00", "")}</strong><span> / night</span>` : "Please ask reception"}</p><p class="room-card-status" id="room-status-${style.image}">${escape(detail)}</p><button type="button" class="room-gallery-link" data-action="room-gallery" data-id="${style.image}" data-room-id="${escape(room?.id)}" data-category="${escape(search.category)}" aria-label="View ${escape(style.name)} photos and details">View photos &amp; details</button>${action}</div></article>`;
-  }).join("");
+    const subtotal = status === "available"
+      ? `<p class="stay-subtotal">Est. ${money(room.rate * duration)} · ${duration} night${duration === 1 ? "" : "s"}</p>` : "";
+    (checked && status !== "available" ? others : matches).push(`<article class="stay-card" data-room-type="${escape(style.type)}"><div class="stay-photo"><img src="assets/${photo}"${photoSources("assets/" + photo, "(max-width: 680px) 47vw, (max-width: 1800px) 24vw, 420px")} alt="Illustrative ${escape(style.name.toLowerCase())} · ${escape(cooling.toLowerCase())}" loading="lazy" decoding="async" width="1536" height="1024"><span class="stay-cooling">${cooling}</span></div><div class="stay-card-body"><h3>${style.name}</h3><p class="stay-rate">${room ? `From <strong>${money(room.rate).replace(".00", "")}</strong><span> / night</span>` : "Please ask reception"}</p>${subtotal}<p class="room-card-status" id="room-status-${style.image}">${escape(detail)}</p><button type="button" class="room-gallery-link" data-action="room-gallery" data-id="${style.image}" data-room-id="${escape(room?.id)}" data-category="${escape(search.category)}" aria-label="View ${escape(style.name)} photos and details">View photos &amp; details</button>${action}</div></article>`);
+  }
+  const grid = rows => rows.length ? `<div class="editorial-room-grid">${rows.join("")}</div>` : "";
   const count = choices.length;
   const summary = loading ? "Checking rooms for your stay…" : checked ? `${count} room${count === 1 ? "" : "s"} available · ${escape(search.category.toLowerCase())}` : "Choose your dates and we’ll check available rooms.";
   return `<div class="rooms-intro">
@@ -132,8 +137,9 @@ export function roomCollection({ rooms, search, availableIds = null, checked = f
       ${ROOM_CATEGORIES.map(category => `<button type="button" data-action="room-category" data-id="${category}" aria-pressed="${category === search.category}">${category}</button>`).join("")}
     </div>
   </div><p id="availability-status" class="room-results-note" role="status">${summary}</p>
-  <div class="room-results"><p class="room-photo-note">Room images illustrate each room type and cooling option.</p><div class="editorial-room-grid">${cards}</div>
-  ${checked && !count ? '<p class="no-rooms-note">No rooms match just yet. Try another comfort option or different dates, or ask reception for help.</p>' : ""}</div>`;
+  <div class="room-results"><p class="room-photo-note">Room images illustrate each room type and cooling option.</p>${grid(matches)}
+  ${checked && !count ? '<p class="no-rooms-note">No rooms match just yet. Try another comfort option or different dates, or ask reception for help.</p>' : ""}
+  ${others.length ? `<h3 class="other-stays">Other room types</h3>${grid(others)}` : ""}</div>`;
 }
 
 const glyphs = {
@@ -163,6 +169,7 @@ export function guestHeader({ user, themeButton, active = "resort" }) {
       ${link("resort", "The resort")}${link("resort-rooms", "Rooms & stays")}
       <button type="button" data-action="resort-map" aria-haspopup="dialog">Resort map</button>
       <button type="button" class="public-restaurant-link" data-action="browse-outlet" data-id="restaurant" aria-haspopup="dialog">Restaurant</button>
+      <button type="button" class="public-bar-link" data-action="browse-outlet" data-id="bar" aria-haspopup="dialog">Bar</button>
       <button type="button" class="public-souvenir-link" data-action="browse-outlet" data-id="souvenir" aria-haspopup="dialog">Souvenir Shop</button>
       ${link("resort-contact", "Contact")}
       ${user ? `<a href="#${employee ? "dashboard" : "reservations"}" ${active === "reservations" ? 'aria-current="page"' : ""}>${employee ? "Workspace" : "My stays"}</a>${!employee ? `<a href="#payments" ${active === "payments" ? 'aria-current="page"' : ""}>Payments</a>` : ""}` : ""}

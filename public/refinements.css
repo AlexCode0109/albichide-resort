@@ -1,0 +1,143 @@
+html:not([data-theme="dark"]) {
+  --paper:#f0ebe0;
+  --surface:#f8f3e9;
+  --surface-soft:#e9ede3;
+  --border:#d5d4c5;
+}
+html:not([data-theme="dark"]) :is(dialog#modal,.itinerary,.dish-card) { background:var(--surface); }
+html:not([data-theme="dark"]) :is(dialog,.app-shell) :is(input:not([type=checkbox],[type=radio]),textarea,select) {
+  background-color:#fffbf3;
+  color:var(--ink);
+}
+#modal:not(.resort-map-dialog) {
+  --edge:clamp(16px,3vw,28px);
+  padding:0 var(--edge) var(--edge);
+  scroll-padding-block:110px 130px;
+}
+#modal:not(.resort-map-dialog) > .modal-heading {
+  position:sticky; top:0; z-index:6; background:var(--surface);
+  padding:16px 0 12px; border-bottom:1px solid var(--border);
+  align-items:center; flex-wrap:wrap; gap:10px;
+}
+#modal .modal-heading > :first-child { flex:1; min-width:0; overflow-wrap:anywhere; }
+#modal .modal-heading .modal-controls { flex:none; order:2; }
+#modal .modal-heading .btn { min-height:44px; }
+#modal :is(#booking-form > .modal-footer,#dining-booking-form > .dining-booking-actions) {
+  position:sticky; bottom:0; background:var(--surface); padding:12px 0;
+  border-top:1px solid var(--border); z-index:3;
+}
+.preferences summary { cursor:pointer; padding:12px 0; color:var(--ink); font-weight:600; }
+.preferences label { margin:10px 0; }
+.dining-reservation-list h4 { margin:16px 0 2px; font-size:1rem; color:var(--ink); }
+.itinerary {
+  display:flex; flex-wrap:wrap; gap:16px 32px; margin:0 0 24px; padding:22px;
+  background:var(--surface); border-left:3px solid var(--copper); border-radius:8px;
+  color:var(--ink); overflow-wrap:anywhere;
+}
+.itinerary h2 { margin:0; font-size:1.6rem; }
+.itinerary div { flex:1 1 220px; min-width:0; }
+.itinerary p { margin:4px 0 0; font-size:.93rem; color:var(--muted); }
+.report-tools { display:flex; gap:10px; flex-wrap:wrap; margin:16px 0; }
+.compact-resort .stay-card .stay-subtotal { margin:4px 0; font-size:.89rem; color:var(--ink); font-weight:600; }
+.compact-resort .other-stays { margin:32px 0 16px; font-size:1.55rem; color:var(--ink); }
+@media(min-width:901px) {
+  .compact-resort .editorial-room-grid:has(> :only-child) { grid-template-columns:1fr; }
+  .compact-resort .editorial-room-grid .stay-card:only-child { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:28px; }
+}
+.day-agenda,.place-picker { display:none; }
+@container (min-width: 535px) { .resort-map .map-place { min-block-size:36px; } }
+@media(max-width:900px) {
+  .place-picker { display:grid; gap:5px; margin-bottom:12px; }
+  .place-picker select { min-height:46px; width:100%; }
+  .resort-guide .map-instructions { display:none; }
+  .day-agenda { display:grid; gap:8px; }
+  .day-agenda ~ :is(.card-heading,.table-scroll) { display:none; }
+  .day-agenda .outlet-actions { display:flex; gap:4px; flex-wrap:wrap; }
+  .day-agenda .btn { padding-inline:9px; min-height:44px; flex:1; }
+  .day-agenda > :is(p,button) {
+    text-align:left; padding:12px; border:0; margin:0; border-top:1px solid var(--border);
+    color:var(--muted); font:inherit; font-size:.9rem; overflow-wrap:anywhere;
+  }
+  .day-agenda > button { background:var(--surface-soft); border-radius:6px; cursor:pointer; }
+  .day-agenda strong { display:block; color:var(--ink); margin-bottom:4px; }
+}
+@media(max-width:1080px) {
+  .outlet-view .souvenir-table-scroll { max-height:none; overflow:visible; }
+  .outlet-view .souvenir-table-scroll .souvenir-admin-table { min-width:0; table-layout:fixed; }
+  .outlet-view .souvenir-admin-table .souvenir-item-cell { min-width:0; flex-wrap:wrap; gap:10px; }
+  .outlet-view .souvenir-item-cell > span { flex:1 1 100px; min-width:0; }
+  .outlet-view .staff-souvenir-gallery { width:106px; height:98px; flex:0 0 106px; }
+  .outlet-view .staff-souvenir-gallery .souvenir-item-image { width:100%; height:100%; }
+  .staff-souvenir-gallery .gallery-controls span { display:none; }
+  .outlet-view .souvenir-admin-table tbody tr td:is(:first-child,:nth-child(4),:last-child) { grid-column:1/-1; }
+  .outlet-view .souvenir-admin-table tbody tr td:is(:first-child,:last-child)::before { display:none; }
+  .souvenir-admin-table .outlet-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .souvenir-admin-table .outlet-actions button { min-height:44px; flex:auto; }
+  .souvenir-admin-table [data-action="outlet-sale"] { color:var(--button-text); background:var(--button-bg); }
+}
+@media(max-width:540px) {
+  #modal .modal-heading > [data-action="dining-book"] { order:3; width:100%; }
+  #modal .modal-heading h2 { font-size:1.35rem; }
+  #modal .modal-heading .eyebrow { display:none; }
+  #modal #booking-form .modal-footer span { font-size:.8rem; }
+  #modal #dining-booking-form .dining-booking-actions { justify-content:stretch; }
+  #modal #dining-booking-form .btn { flex:auto; }
+}
+@media(max-height:520px) {
+  #modal :is(#booking-form > .modal-footer,#dining-booking-form > .dining-booking-actions) { position:static; }
+}
+@media print { .report-tools { display:none; } }
+.day-agenda h3 { padding:14px 12px 4px; }
+.day-agenda .outlet-actions { padding:0 8px; }
+#modal :is(#booking-form > .modal-footer,#dining-booking-form > .dining-booking-actions) { box-shadow:0 var(--edge) var(--surface); }
+#modal-title[tabindex="-1"] { outline:none; }
+@media(max-width:1080px) {
+  .outlet-view .table-scroll table { min-width:0; }
+  .outlet-view .souvenir-admin-table .souvenir-item-cell { display:flex; }
+  .outlet-view .souvenir-item-cell > span { white-space:normal; }
+  .outlet-view .souvenir-item-cell strong { overflow-wrap:anywhere; }
+}
+.app-shell .nav-count.waiting {
+  background:#f0d9af;
+  color:#593d14;
+  padding:2px 7px;
+  border-radius:999px;
+  font-weight:700;
+}
+.calendar-conflict {
+  background:color-mix(in srgb, #b43848 16%, transparent);
+  box-shadow:inset 0 0 0 2px #b43848;
+}
+.cart-qty-controls {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.cart-qty-controls .icon-btn {
+  min-width:32px;
+  min-height:32px;
+  padding:2px 8px;
+}
+.cart-qty-value {
+  min-width:20px;
+  text-align:center;
+  font-weight:600;
+}
+.preset-row {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:8px 0 12px;
+}
+.preset-row .btn {
+  padding:6px 10px;
+  min-height:34px;
+  font-size:.82rem;
+}
+.audit-toolbar {
+  margin-bottom:14px;
+}
+.audit-toolbar .search-field {
+  width:100%;
+  margin:0;
+}

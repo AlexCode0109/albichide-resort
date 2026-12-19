@@ -15,6 +15,7 @@ import { seedState } from "./public/js/store.js";
 import * as work from "./public/js/workflows.js";
 import { openOperations } from "./server-operations.mjs";
 import { openMail } from "./server-mail.mjs";
+import { openDining, visibleDiningReservations } from "./server-dining.mjs";
 
 const root = path.resolve(fileURLToPath(new URL("./public/", import.meta.url)));
 const production = process.env.NODE_ENV === "production";
@@ -185,8 +186,24 @@ function clearSessionCookie(res) {
   );
 }
 const limits = new Map();
-function rateLimit(req, type, max) {
-  const key = type + ":" + req.socket.remoteAddress,
+function tryParseUrl(value) {
+  try {
+    return new URL(value);
+  } catch {
+    return null;
+  }
+}
+function clientIp(req) {
+  if (production || process.env.TRUST_PROXY === "1") {
+    const forwarded = String(req.headers["x-forwarded-for"] || "")
+      .split(",")[0]
+      .trim();
+    if (forwarded) return forwarded;
+  }
+  return req.socket.remoteAddress || "unknown";
+}
+function rateLimit(req, type, max, scope = "") {
+  const key = type + ":" + clientIp(req) + (scope ? ":" + scope : ""),
     now = Date.now();
   if (limits.size > 5000)
     for (const [k, v] of limits) if (v.until < now) limits.delete(k);
@@ -227,7 +244,7 @@ function visibleState(user) {
       ids.has(p.reservationId),
     );
     const { rooms, settings, reservations, paymentRequests } = state;
-    return { rooms, settings, reservations, paymentRequests, preference, catalogues: outlets, souvenirOrders };
+    return { rooms, settings, reservations, paymentRequests, preference, catalogues: outlets, souvenirOrders, diningReservations: visibleDiningReservations(state, user) };
   }
   if (!work.isFrontDesk(user)) {
     const accepted = Object.keys(work.OUTLETS).filter(id => work.canRunOutlet(user, id));
@@ -235,7 +252,8 @@ function visibleState(user) {
     const reservations = state.reservations.filter(stay => work.isHousekeeping(user) || stay.status === "Checked in")
       .map(({ id, roomId, arrival, departure, status }) => ({ id, roomId, arrival, departure, status }));
     return { rooms: state.rooms, reservations, paymentRequests: [], settings: {}, outlets,
-      maintenance: work.isHousekeeping(user) ? state.maintenance || [] : [] };
+      maintenance: work.isHousekeeping(user) ? state.maintenance || [] : [],
+      diningReservations: visibleDiningReservations(state, user) };
   }
   for (const stay of state.reservations) {
     if (!rules.CLOSED.includes(stay.status) && state.preferences?.[stay.userId]?.notes)
@@ -243,11 +261,13 @@ function visibleState(user) {
   }
   state.outlets = Object.fromEntries(Object.entries(state.outlets).filter(([id]) => work.canRunOutlet(user, id)));
   delete state.preferences;
+  state.diningReservations = visibleDiningReservations(state, user);
   return state;
 }
 
 const mail = openMail({ db, hashToken, hashPassword, passwordCheck, load, audit });
-const operations = openOperations({ db, dataDir, load, transaction, body, json, ownReservation, audit });
+const operations = openOperations({ db, dataDir, load, transaction, body, json, ownReservation, audit, mail });
+const handleDining = openDining({ load, transaction, body, json });
 if (production) operations.scheduleBackups();
 
 const types = {
@@ -255,8 +275,13 @@ const types = {
   ".css": "text/css",
   ".js": "text/javascript",
   ".jpg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
   ".svg": "image/svg+xml",
   ".ttf": "font/ttf",
+  ".woff2": "font/woff2",
+  ".json": "application/json; charset=utf-8",
 };
 const server = http.createServer(async (req, res) => {
   try {
@@ -267,12 +292,14 @@ const server = http.createServer(async (req, res) => {
       if (["POST", "PUT", "DELETE", "PATCH"].includes(method)) {
         const origin = req.headers.origin;
         const requestHost = req.headers["x-forwarded-host"] || req.headers.host;
+        const parsedOrigin = origin ? tryParseUrl(origin) : null;
         const validOrigin =
           !origin ||
           (process.env.APP_ORIGIN
             ? origin === process.env.APP_ORIGIN
-            : ["http:", "https:"].includes(new URL(origin).protocol) &&
-              new URL(origin).host === requestHost);
+            : !!parsedOrigin &&
+              ["http:", "https:"].includes(parsedOrigin.protocol) &&
+              parsedOrigin.host === requestHost);
         if (!validOrigin || req.headers["x-requested-with"] !== "AzureHaven")
           return json(res, 403, { error: "Request origin not allowed." });
       }
@@ -400,6 +427,19 @@ const server = http.createServer(async (req, res) => {
       }
       if (route === "/api/me" && method === "GET")
         return json(res, 200, { user: safeUser(user) });
+      if (route === "/api/me" && method === "PUT") {
+        const input = await body(req);
+        const name = work.boundedText(input.name, 80, "Full name", true);
+        const phone = work.boundedText(input.phone, 40, "Mobile number");
+        db.prepare("UPDATE users SET name=?, phone=? WHERE id=?").run(
+          name,
+          phone,
+          user.id,
+        );
+        const updated = db.prepare("SELECT * FROM users WHERE id=?").get(user.id);
+        audit(user, "Updated profile details", "");
+        return json(res, 200, { user: safeUser(updated) });
+      }
       if (route === "/api/logout" && method === "POST") {
         const token = String(req.headers.cookie || "")
           .split(";")
@@ -433,6 +473,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (route === "/api/state" && method === "GET")
         return json(res, 200, visibleState(user));
+      if (await handleDining(req, res, route, method, user)) return;
       if (await operations.handle(req, res, route, method, user)) return;
       if (route === "/api/settings" && method === "PUT") {
         requireRole(user, "Admin");
@@ -452,7 +493,8 @@ const server = http.createServer(async (req, res) => {
           throw Error("Enter payment instructions and a cancellation policy.");
         const location = work.boundedText(input.location, 200, "Location");
         const directions = work.boundedText(input.directions, 500, "Directions URL");
-        if (directions && new URL(directions).protocol !== "https:") throw Error("Use an HTTPS link for directions.");
+        if (directions && tryParseUrl(directions)?.protocol !== "https:")
+          throw Error("Use an HTTPS link for directions (for example, https://maps.google.com/...).");
         const settings = transaction(
           user,
           "Updated resort settings",
@@ -498,7 +540,7 @@ const server = http.createServer(async (req, res) => {
         return json(res, 201, r);
       }
       const bookingRoute = route.match(
-        /^\/api\/reservations\/([^/]+)\/(check-in|check-out|cancel|no-show|payment|charge|payment-request|refund)$/,
+        /^\/api\/reservations\/([^/]+)\/(check-in|check-out|cancel|no-show|payment|charge|discount|payment-request|refund)$/,
       );
       if (bookingRoute && method === "POST") {
         const [, id, action] = bookingRoute,
@@ -508,6 +550,12 @@ const server = http.createServer(async (req, res) => {
           const r = ownReservation(state, id, user);
           if (action === "cancel") {
             rules.closeReservation(state, id, "Cancelled");
+            for (const p of state.paymentRequests) {
+              if (p.reservationId === id && p.status === "Pending") {
+                p.status = "Cancelled";
+                p.reviewedBy = user.id;
+              }
+            }
             return r;
           }
           if (action === "payment-request") {
@@ -529,15 +577,18 @@ const server = http.createServer(async (req, res) => {
                 "Choose GCash or bank transfer and enter a reference number.",
               );
             const amount = rules.round(Number(input.amount));
+            const depositDue = rules.round(r.deposit - rules.paid(r));
+            const remaining = rules.balance(r);
             if (
               !Number.isFinite(amount) ||
               amount <= 0 ||
-              amount > rules.balance(r) ||
+              amount > remaining ||
               (r.status === "Pending deposit" &&
-                amount !== r.deposit - rules.paid(r))
+                amount !== depositDue &&
+                amount !== remaining)
             )
               throw Error(
-                "Enter the required deposit or an amount within the remaining balance.",
+                "Enter the required 50% deposit, the full remaining balance, or an amount within the balance.",
               );
             if (
               state.paymentRequests.some(
@@ -570,8 +621,15 @@ const server = http.createServer(async (req, res) => {
           requireRole(user, "Employee", "Admin");
           if (action === "check-in") rules.checkIn(state, id);
           if (action === "check-out") rules.checkOut(state, id);
-          if (action === "no-show")
+          if (action === "no-show") {
             rules.closeReservation(state, id, "No-show");
+            for (const p of state.paymentRequests) {
+              if (p.reservationId === id && p.status === "Pending") {
+                p.status = "Cancelled";
+                p.reviewedBy = user.id;
+              }
+            }
+          }
           if (action === "payment") {
             if (input.requestId) {
               if (
@@ -606,6 +664,7 @@ const server = http.createServer(async (req, res) => {
             return receipt;
           }
           if (action === "charge") return rules.addRoomCharge(state, id, input);
+          if (action === "discount") return rules.addDiscount(state, id, input);
           if (action === "refund") {
             requireRole(user, "Admin");
             if (!["Cancelled", "No-show"].includes(r.status))
@@ -727,26 +786,72 @@ const server = http.createServer(async (req, res) => {
       if (userRoute && method === "PUT") {
         requireRole(user, "Admin");
         const input = await body(req);
-        if (userRoute[1] === user.id)
+        const targetUser = db.prepare("SELECT * FROM users WHERE id=?").get(userRoute[1]);
+        if (!targetUser) return json(res, 404, { error: "Account not found." });
+        if (input.enabled !== undefined && !input.enabled && userRoute[1] === user.id)
           throw Error("You cannot disable your own account.");
-        db.prepare("UPDATE users SET enabled=? WHERE id=?").run(
-          input.enabled ? 1 : 0,
-          userRoute[1],
-        );
-        if (!input.enabled)
+        if (input.role !== undefined && input.role !== targetUser.role && userRoute[1] === user.id)
+          throw Error("You cannot change your own role.");
+        const nextEnabled = input.enabled !== undefined ? (input.enabled ? 1 : 0) : targetUser.enabled;
+        const nextName = input.name !== undefined ? work.boundedText(input.name, 80, "Full name", true) : targetUser.name;
+        const nextPhone = input.phone !== undefined ? work.boundedText(input.phone, 40, "Mobile number") : targetUser.phone;
+        let nextRole = targetUser.role;
+        if (input.role !== undefined) {
+          if (targetUser.role === "Guest" && input.role !== "Guest")
+            throw Error("Guest accounts cannot be converted to staff here. Create a staff account instead.");
+          if (targetUser.role !== "Guest" && !["Employee", "Admin"].includes(input.role))
+            throw Error("Choose Employee or Admin.");
+          nextRole = input.role;
+        }
+        let nextDepartment = targetUser.department || "General";
+        if (input.department !== undefined) {
+          if (!work.DEPARTMENTS.includes(input.department))
+            throw Error("Choose a staff department.");
+          nextDepartment = nextRole === "Admin" ? "General" : input.department;
+        }
+        if (input.password !== undefined && input.password !== "") {
+          passwordCheck(input.password);
+          db.prepare(
+            "UPDATE users SET enabled=?, name=?, phone=?, role=?, department=?, password=? WHERE id=?",
+          ).run(
+            nextEnabled,
+            nextName,
+            nextPhone,
+            nextRole,
+            nextDepartment,
+            hashPassword(input.password),
+            userRoute[1],
+          );
           db.prepare("DELETE FROM sessions WHERE user_id=?").run(userRoute[1]);
-        audit(user, "Updated account access", userRoute[1]);
-        return json(res, 200, { ok: true });
+          audit(user, "Reset account password", userRoute[1]);
+        } else {
+          db.prepare(
+            "UPDATE users SET enabled=?, name=?, phone=?, role=?, department=? WHERE id=?",
+          ).run(nextEnabled, nextName, nextPhone, nextRole, nextDepartment, userRoute[1]);
+          if (!nextEnabled)
+            db.prepare("DELETE FROM sessions WHERE user_id=?").run(userRoute[1]);
+          audit(user, "Updated account access", userRoute[1]);
+        }
+        const updated = db.prepare("SELECT * FROM users WHERE id=?").get(userRoute[1]);
+        return json(res, 200, { ok: true, user: safeUser(updated) });
       }
       if (route === "/api/audit" && method === "GET") {
         requireRole(user, "Admin");
-        return json(res, 200, {
-          events: db
-            .prepare(
-              "SELECT audit.*,users.name FROM audit LEFT JOIN users ON users.id=audit.user_id ORDER BY audit.id DESC LIMIT 100",
-            )
-            .all(),
-        });
+        const q = (url.searchParams.get("q") || "").trim().slice(0, 100);
+        const requestedLimit = Number(url.searchParams.get("limit") || 100);
+        const limit = Number.isInteger(requestedLimit) && requestedLimit >= 1 && requestedLimit <= 500 ? requestedLimit : 100;
+        const events = q
+          ? db
+              .prepare(
+                "SELECT audit.*,users.name FROM audit LEFT JOIN users ON users.id=audit.user_id WHERE COALESCE(users.name,'') LIKE ? OR audit.action LIKE ? OR audit.details LIKE ? ORDER BY audit.id DESC LIMIT ?",
+              )
+              .all(`%${q}%`, `%${q}%`, `%${q}%`, limit)
+          : db
+              .prepare(
+                "SELECT audit.*,users.name FROM audit LEFT JOIN users ON users.id=audit.user_id ORDER BY audit.id DESC LIMIT ?",
+              )
+              .all(limit);
+        return json(res, 200, { events });
       }
       return json(res, 404, { error: "Endpoint not found." });
     }
@@ -770,7 +875,7 @@ const server = http.createServer(async (req, res) => {
       "Referrer-Policy": hasAccountToken ? "no-referrer" : "strict-origin-when-cross-origin",
       "X-Frame-Options": "DENY",
       "Content-Security-Policy":
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'",
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'",
       "Cache-Control": hasAccountToken ? "no-store" : "no-cache",
     });
     res.end(method === "HEAD" ? undefined : bytes);

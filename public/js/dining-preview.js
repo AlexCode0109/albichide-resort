@@ -37,7 +37,7 @@ function restaurantDishes(products) {
   });
 }
 
-export function diningPreview(products = []) {
+export function diningPreview(products = [], { canBook = true, signedIn = false } = {}) {
   const sample = products.length === 0;
   const dishes = restaurantDishes(products);
   const categories = [...new Set(dishes.map(item => item.category))];
@@ -49,7 +49,11 @@ export function diningPreview(products = []) {
         <p>${sample
           ? "Sample menu with illustrative dish photos. Ask the restaurant team about today’s dishes and prices."
           : "Browse the restaurant’s published dishes. Order in person during your stay."}</p>
-        <button class="btn secondary" type="button" data-action="resort-map" data-id="restaurant">Find on resort map</button>
+        <div class="dining-menu-actions">
+          ${canBook ? '<button class="btn primary" type="button" data-action="dining-book">Reserve a table</button>' : ""}
+          ${canBook && signedIn ? '<button class="btn secondary" type="button" data-action="dining-list">My table bookings</button>' : ""}
+          <button class="btn secondary" type="button" data-action="resort-map" data-id="restaurant">Find on resort map</button>
+        </div>
       </div>
     </div>
     <div class="menu-filter">
