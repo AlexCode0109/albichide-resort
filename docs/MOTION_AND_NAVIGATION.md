@@ -37,7 +37,7 @@ Booking, account permissions, deposits, room availability, payments, and checkou
 
 ## Account menus and staff shortcuts
 
-In v2.0.0, open the name or initials in the header for account shortcuts. Escape returns focus to the trigger. Some guest links move into this menu at narrower widths. The four experience photos open the same destinations as their captions.
+In v2.0.1, open the name or initials in the header for account shortcuts. Escape returns focus to the trigger. Some guest links move into this menu at narrower widths. The four experience photos open the same destinations as their captions.
 
 Occupancy counts rooms with a checked-in guest. The arrivals count covers guests still due today. Departures include overdue stays. Room tiles show written conditions and open the Manage room dialog. The greeting and date follow Philippine time.
 

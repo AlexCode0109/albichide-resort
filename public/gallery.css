@@ -475,3 +475,17 @@ dialog.restaurant-dialog { width: min(1040px, calc(100vw - 28px)); }
 @media (max-width: 680px) {
   .room-profile:has(.room-album-variant) { grid-template-columns: 1fr; }
 }
+
+/* Keep cooling fixtures and bed layouts visible at card and preview sizes. */
+.compact-resort .stay-photo,
+.room-grid .room-image,
+.room-album img,
+.map-place-preview img[src*="room-views/"] {
+  aspect-ratio: 23 / 14;
+  height: auto;
+}
+.room-grid .room-image img, .stay-photo img, .quote-photo { object-position: 50% 8%; }
+@media (min-width: 761px) and (max-aspect-ratio: 17/10) {
+  .scene-photos picture:first-child img { object-position: 62% center; }
+  .scene-photos picture:last-child img { object-position: 69% center; }
+}

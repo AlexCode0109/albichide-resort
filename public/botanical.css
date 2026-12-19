@@ -116,21 +116,23 @@ dialog.resort-map-dialog { width: min(1120px, calc(100vw - 24px)); }
 .resort-map {
   position: relative;
   width: 100%;
-  aspect-ratio: 980 / 594;
+  aspect-ratio: 3 / 2;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: #e6e6d3;
   overflow: hidden;
 }
-.resort-map > svg { display: block; width: 100%; height: 100%; }
+.resort-map > .map-landscape { display: block; width: 100%; height: 100%; }
 .map-place {
+  left:var(--map-x);
   position: absolute;
   display: grid;
   place-items: center;
   min-block-size: 32px;
   padding: 4px 9px;
   transform: translate(-50%, -50%);
-  border: 1px solid #f8efdb;
+  max-width: 100%;
+  border: 1px solid var(--sand);
   border-radius: 5px;
   background: var(--deep);
   color: #fffaf0;
@@ -146,21 +148,13 @@ dialog.resort-map-dialog { width: min(1120px, calc(100vw - 24px)); }
 }
 .map-place:focus-visible { z-index: 2; outline: 2px solid var(--deep); outline-offset: 2px; }
 .map-disclaimer { margin-top: 8px; font-size: .75rem; color: var(--muted); }
-@container (max-width: 500px) {
-  .map-place { min-block-size: 26px; padding: 3px 5px; font-size: .72rem; }
+@container (max-width: 570px) {
+  .map-place { min-block-size: 27px; padding: 3px 6px; font-size: .74rem; }
+  .map-place[data-id="shop"] { left:auto; right:2%; transform:translateY(-50%); }
 }
-@container (max-width: 425px) {
-  .map-place { min-block-size: 24px; }
-  .map-place[data-id="single"] { margin-top: -8px; }
-  .map-place[data-id="family"] { margin-top: 8px; }
-  .map-place[data-id="group"] { margin-top: 16px; margin-left: -4px; }
-  .map-place[data-id="pool"], .map-place[data-id="restaurant"] { margin-top: -4px; }
+@container (max-width: 380px) {
+  .map-place { min-block-size: 24px; padding: 2px 4px; font-size: .7rem; }
   .map-place[data-id="reception"] { margin-top: 12px; }
-  .map-place[data-id="shop"] { margin-top: 9px; margin-left: 11px; }
-}
-@container (max-width: 305px) {
-  .map-place[data-id="reception"] { margin-left: 7px; }
-  .map-place[data-id="shop"] { margin-left: 30px; }
 }
 .map-place-detail { overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
 .map-place-preview img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }

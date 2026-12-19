@@ -1,7 +1,7 @@
 const photos = [
-  { file: "resort", label: "Resort grounds", alt: "An illustrated view of the resort pool framed by tropical gardens", height: 1350 },
-  { file: "reception", label: "Lobby check-in", alt: "A receptionist hands over a key card as the desk team welcomes arriving guests", height: 1600 },
-  { file: "pool", label: "Garden pool", alt: "An illustrated view of a woman holding a coconut with other guests in the garden pool", height: 1350 },
+  { file: "resort", label: "Resort grounds", alt: "Palm trees frame the infinity pool, hotel balconies and the sea beyond", width: 1881, height: 836 },
+  { file: "reception", label: "Lobby check-in", alt: "Two staff members welcome a couple at the open-air reception desk", width: 1774, height: 887 },
+  { file: "pool", label: "Poolside", alt: "A family plays with a yellow float while guests relax on the pool deck", width: 1860, height: 845 },
 ];
 const slideInterval = 6000;
 const number = value => String(value).padStart(2, "0");
@@ -10,13 +10,13 @@ const arrow = `<svg width="22" height="22" viewBox="0 0 24 24" stroke="currentCo
 export function renderResortGallery() {
   return `<div class="resort-gallery" data-resort-gallery role="region" aria-roledescription="carousel" aria-label="Resort photos">
     <div class="scene-photos" id="resort-gallery-photos">
-      ${photos.map(({ file, alt, height }, i) => {
+      ${photos.map(({ file, alt, width, height }, i) => {
         const asset = `assets/guest-slides/${file}`;
-        const heightBasedWidth = Math.ceil(2400 / height * 100);
+        const heightBasedWidth = Math.ceil(width / height * 100);
         return `<picture>
           <source media="(max-width: 760px)" ${i ? "data-srcset" : "srcset"}="${asset}-portrait.jpg">
-          <img ${i ? "data-src" : "src"}="${asset}-1280.jpg" ${i ? "data-srcset" : "srcset"}="${asset}-1280.jpg 1280w, ${asset}-wide.jpg 2400w"
-               sizes="max(100vw, ${heightBasedWidth}svh)" width="2400" height="${height}" alt="${alt}"
+          <img ${i ? "data-src" : "src"}="${asset}-1280.jpg" ${i ? "data-srcset" : "srcset"}="${asset}-1280.jpg 1280w, ${asset}-wide.jpg ${width}w"
+               sizes="max(100vw, ${heightBasedWidth}svh)" width="${width}" height="${height}" alt="${alt}"
                data-gallery-photo aria-hidden="${i !== 0}" fetchpriority="${i ? "low" : "high"}" decoding="async">
         </picture>`;
       }).join("")}

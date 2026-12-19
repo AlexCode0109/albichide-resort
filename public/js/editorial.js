@@ -1,6 +1,6 @@
 import { money, today, shiftDate, nights } from "./domain.js";
 import { photoSources } from "./photos.js";
-import { renderResortGallery } from "./resort-gallery.js?v=2.0.0";
+import { renderResortGallery } from "./resort-gallery.js?v=2.0.1";
 
 import { experiencesMarkup, galleryMarkup, roomPhotoFile } from "./resort-extras.js";
 
@@ -126,7 +126,7 @@ export function roomCollection({ rooms, search, availableIds = null, checked = f
     const cooling = search.category === "Air-conditioned" ? "Air-conditioned" : "Without air conditioning";
     const subtotal = status === "available"
       ? `<p class="stay-subtotal">Est. ${money(room.rate * duration)} · ${duration} night${duration === 1 ? "" : "s"}</p>` : "";
-    (checked && status !== "available" ? others : matches).push(`<article class="stay-card" data-room-type="${escape(style.type)}"><div class="stay-photo"><img src="assets/${photo}"${photoSources("assets/" + photo, "(max-width: 680px) 47vw, (max-width: 1800px) 24vw, 420px")} alt="Illustrative ${escape(style.name.toLowerCase())} · ${escape(cooling.toLowerCase())}" loading="lazy" decoding="async" width="1536" height="1024"><span class="stay-cooling">${cooling}</span></div><div class="stay-card-body"><h3>${style.name}</h3><p class="stay-rate">${room ? `From <strong>${money(room.rate).replace(".00", "")}</strong><span> / night</span>` : "Please ask reception"}</p>${subtotal}<p class="room-card-status" id="room-status-${style.image}">${escape(detail)}</p><button type="button" class="room-gallery-link" data-action="room-gallery" data-id="${style.image}" data-room-id="${escape(room?.id)}" data-category="${escape(search.category)}" aria-label="View ${escape(style.name)} photos and details">View photos &amp; details</button>${action}</div></article>`);
+    (checked && status !== "available" ? others : matches).push(`<article class="stay-card" data-room-type="${escape(style.type)}"><div class="stay-photo"><img src="assets/${photo}"${photoSources("assets/" + photo, "(max-width: 540px) 91vw, (max-width: 1080px) 46vw, (max-width: 1800px) 24vw, 420px")} alt="Illustrative ${escape(style.name.toLowerCase())} · ${escape(cooling.toLowerCase())}" loading="lazy" decoding="async" width="1104" height="672"><span class="stay-cooling">${cooling}</span></div><div class="stay-card-body"><h3>${style.name}</h3><p class="stay-rate">${room ? `From <strong>${money(room.rate).replace(".00", "")}</strong><span> / night</span>` : "Please ask reception"}</p>${subtotal}<p class="room-card-status" id="room-status-${style.image}">${escape(detail)}</p><button type="button" class="room-gallery-link" data-action="room-gallery" data-id="${style.image}" data-room-id="${escape(room?.id)}" data-category="${escape(search.category)}" aria-label="View ${escape(style.name)} photos and details">View photos &amp; details</button>${action}</div></article>`);
   }
   const grid = rows => rows.length ? `<div class="editorial-room-grid">${rows.join("")}</div>` : "";
   const count = choices.length;

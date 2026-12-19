@@ -43,7 +43,7 @@ export function diningPreview(products = [], { canBook = true, signedIn = false 
   const categories = [...new Set(dishes.map(item => item.category))];
   return `<div class="menu-sample">
     <div class="dining-intro">
-      <img src="assets/${OUTLETS.restaurant.photo}"${photoSources("assets/" + OUTLETS.restaurant.photo, "(max-width: 650px) 92vw, 550px")} alt="Servers attend to guests in the garden restaurant" width="1536" height="1024" decoding="async">
+      <img src="assets/${OUTLETS.restaurant.photo}"${photoSources("assets/" + OUTLETS.restaurant.photo, "(max-width: 650px) 92vw, 550px")} alt="Guests dine under strings of lanterns beside the sea" width="1536" height="1024" decoding="async">
       <div class="dining-intro-copy">
         <h3>Garden dining</h3>
         <p>${sample

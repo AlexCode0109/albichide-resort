@@ -1,19 +1,19 @@
-# Start here — Albichide v2.0.0
+# Start here — Albichide v2.0.1
 
 Your Node.js **v24.13.0** works. No additional packages or database installation are needed.
 
 ## Updating the website you already have
 
 1. In the terminal running the old website, press **Ctrl+C**. Leave the old folder in place as a backup.
-2. Extract **Albichide-Resort-Full-Website-v2.0.0.zip** into a new folder. Open its inner `albichide-resort` folder in VS Code.
+2. Extract **Albichide-Resort-Full-Website-v2.0.1.zip** into a new folder. Open its inner `albichide-resort` folder in VS Code.
 3. To keep existing accounts and reservations, copy the **`data`** folder from the old project into this new project. If you created **`.env`**, copy that too. Copy data only while the old server is stopped; include everything inside the data folder.
-4. Open **Terminal → New Terminal** and run **`npm run verify-install`**. It should report **v2.0.0** and that every release file matches.
-5. Run **`npm start`**. The terminal must show **Albichide v2.0.0** and the path of this newly extracted folder.
+4. Open **Terminal → New Terminal** and run **`npm run verify-install`**. It should report **v2.0.1** and that every release file matches.
+5. Run **`npm start`**. The terminal must show **Albichide v2.0.1** and the path of this newly extracted folder.
 6. Open **http://localhost:3000** and press **Ctrl+F5** once.
 
 You can also double-click **`START_RESORT.cmd`** on Windows to start the server from this exact folder. Keep that window open while using the website. If the port is already in use, stop the old server first.
 
-On the guest homepage, open **Sign in** to check for **Show password** and **Forgot password?**. If the site opens to first-time setup, create the administrator account or use your existing data folder first. The opening garden and slide-three pool photos are updated for desktop and phone. Slide three shows Andrea holding a coconut in both layouts.
+On the guest homepage, open **Sign in** to check for **Show password** and **Forgot password?**. If the site opens to first-time setup, create the administrator account or use your existing data folder first. The opening slide shows the seaside grounds. The third slide shows a family enjoying the pool.
 
 ## Try the poolside bar
 

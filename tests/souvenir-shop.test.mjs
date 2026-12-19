@@ -15,10 +15,12 @@ test("the public navigation opens the souvenir catalogue without requiring a gue
   assert.doesNotMatch(markup, /Record sale|Add product/);
 });
 
-test("the four room albums retain the original image and add an illustrated width view", () => {
+test("the four room albums show air-conditioned and fan-cooled views", () => {
   for (const style of ROOM_STYLES) {
     const gallery = roomDetailsMarkup(null, style);
     assert.ok(gallery.includes(`assets/${style.image}-wide.jpg`));
+    assert.match(gallery, /Air-conditioned/);
+    assert.match(gallery, /Fan-cooled/);
     assert.ok(gallery.includes(`assets/${style.image}.jpg`));
     assert.match(gallery, /Included in room rate/);
     assert.match(gallery, /Illustrative room photos/);

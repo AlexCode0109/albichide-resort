@@ -1,11 +1,12 @@
-# Albichide v2.0.0 release verification
+# Albichide v2.0.1 release verification
 
 | Area | Verified |
 | --- | --- |
-| GitHub baseline | Release changes build on v1.9.0 at 67bc1db. |
+| GitHub baseline | Image refresh based on v2.0.0 at da320be. |
 | Archive and source | Package, browser entry point and server report the same version. Release manifest checks the SHA-256 hashes. The ZIP excludes accounts, database files, build caches and environment credentials. |
-| Automated checks | 130 passing checks include password recovery for all account types, availability, capacity, pricing, permissions, deposit expiry, overlaps, stock deductions, sale reversals and receipts. |
+| Automated checks | 132 passing checks include password recovery for all account types, availability, capacity, pricing, permissions, deposit expiry, overlaps, stock deductions, sale reversals and receipts. |
 | UI checks | Chromium with simulated touch and desktop input. Checked header positioning, account menus, experience photo destinations, sign-in feedback, reduced motion, room management and front desk links. |
+| Coastal artwork | Responsive gallery, sign-in, venue cards, room photos and illustrated map checked in Chromium. All nine named locations and both cooling variants work on desktop and phone. |
 | Production settings, local | Fresh owner setup rejects attempts without the setup code. Guests remain scoped to their own stays, and outlet/housekeeping accounts see their own tools. |
 | Full stay, local | Guest booking, staff price preview, verified deposit, check-in, shop charge, sale retry/reversal, balance settlement, checkout and maintenance photo ran against SQLite. |
 | Restart and restore, local | Booking, stock and room condition survived server restart and restoration into an unused data folder. Another restore refused to overwrite the folder. Restored accounts signed in again. |

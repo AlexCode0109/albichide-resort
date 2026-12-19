@@ -13,8 +13,8 @@ import { buildReport, reportAnalytics, reportRange } from "./reports.js";
 import { OUTLETS, DEPARTMENTS, isFrontDesk, isHousekeeping, canRunOutlet, expiryOf } from "./workflows.js";
 import { outletWorkspace, productForm, saleForm, reverseForm, amendForm, calendarMarkup,
   maintenanceMarkup, maintenanceForm, formError as errorMarkup } from "./desk-tools.js";
-import { mountResortGallery } from "./resort-gallery.js?v=2.0.0";
-import { RELEASE } from "./release.js?v=2.0.0";
+import { mountResortGallery } from "./resort-gallery.js?v=2.0.1";
+import { RELEASE } from "./release.js?v=2.0.1";
 import {
   renderResort,
   guestHeader,
@@ -376,7 +376,10 @@ const showPassword = '<label class="checkbox-label password-visibility"><input t
 function authShell({ title, description, content, setup = false }) {
   return `<main class="auth-layout">
     <div class="auth-image">
-      <img src="assets/guest-slides/reception-1280.jpg" srcset="assets/guest-slides/reception-1280.jpg 1280w, assets/guest-slides/reception-wide.jpg 2400w" sizes="max(100svh, 58vw)" alt="Reception staff welcoming arriving guests" width="1280" height="853" fetchpriority="high" decoding="async">
+      <picture>
+        <source media="(max-width: 760px)" srcset="assets/arrival-mobile.jpg">
+        <img src="assets/arrival.jpg" alt="Guests walking through a shaded passage toward the sea" width="1122" height="1402" fetchpriority="high" decoding="async">
+      </picture>
       <div class="brand brand-light">${crest}<span>Albichide<small>RESORT & RETREAT</small></span></div>
     </div>
     <section class="auth-panel" aria-labelledby="auth-title">
@@ -693,7 +696,7 @@ function guestStays() {
       return aClosed ? byArrival(b,a) : byArrival(a,b);
     });
   if (!state.reservations.length) return `<section class="first-stay">
-    <img src="assets/double-wide.jpg" alt="A double room with a timber ceiling" width="1300" height="867" decoding="async">
+    <img src="assets/double-wide.jpg" alt="A double room with a sea view" width="880" height="536" decoding="async">
     <div><h2>No stays booked yet</h2><p>Choose your dates to compare rooms and nightly rates. You’ll see the full price and deposit before you reserve.</p>
     <a class="btn primary" href="#resort-book">Browse rooms</a></div></section>`;
   return `<div class="stay-history">

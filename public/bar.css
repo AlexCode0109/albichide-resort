@@ -2,8 +2,8 @@
 #modal.bar-dialog {width:min(1050px,calc(100vw - 24px))}
 .bar-shop {--bar-active:var(--ocean);--bar-sand:var(--sand);color:var(--ink)}
 .bar-shop [hidden] {display:none}
-.bar-hero {display:flex;align-items:end;min-height:185px;padding:clamp(16px,3vw,32px);
-  background:linear-gradient(90deg,#03283fea,#03283f58),url("assets/map-bar.jpg") center 52%/cover;
+.bar-hero {display:flex;align-items:end;min-height:clamp(190px,29svh,285px);padding:clamp(16px,3vw,32px);
+  background:linear-gradient(90deg,#03283feb,#03283f99 42%,#03283f1a 80%),url("assets/map-bar.jpg") center 43%/cover;
   border-radius:10px;color:var(--bar-sand)}
 .bar-hero h3 {font:normal clamp(1.8rem,4vw,3rem)/1.05 var(--serif,serif);color:inherit;margin:0}
 .bar-hero p {margin:8px 0 0;color:inherit}
@@ -38,7 +38,7 @@
 .bar-history {border-top:none}
 @media(max-width:580px){
  .bar-tools {grid-template-columns:1fr}
- .bar-hero {min-height:142px}
+ .bar-hero {min-height:175px;background-image:linear-gradient(0deg,#03283ff0,#03283f22),url("assets/map-bar-960.jpg")}
  .bar-grid {gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
  .bar-grid article>div {padding:10px}
  .bar-grid .btn {padding-inline:4px;font-size:.83rem}

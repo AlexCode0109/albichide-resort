@@ -20,11 +20,11 @@ export function galleryMarkup(style, room, category = room?.category) {
     <div class="room-album${hasCoolingPhoto ? " room-album-variant" : ""}">
       ${hasCoolingPhoto
         ? `<figure>
-            <img src="assets/${photo}"${photoSources("assets/" + photo, "(max-width: 680px) 92vw, 540px")} alt="Illustration of ${escapeHtml(style.name.toLowerCase())} with ${category === "Air-conditioned" ? "wall-mounted air conditioning" : "a ceiling fan"} and an open bathroom doorway" width="1536" height="1024" decoding="async">
+            <img src="assets/${photo}"${photoSources("assets/" + photo, "(max-width: 680px) 92vw, 540px")} alt="Illustration of ${escapeHtml(style.name.toLowerCase())} with ${category === "Air-conditioned" ? "wall-mounted air conditioning" : "a ceiling fan"} and an open bathroom doorway" width="1104" height="672" decoding="async">
             <figcaption>Generated illustration of the room style and cooling. Check the listed amenities for this room.</figcaption>
           </figure>`
-        : `<figure><img src="assets/${style.image}-wide.jpg" alt="${escapeHtml(style.name)} shown from the entrance" width="1300" height="867" decoding="async"><figcaption>Wide view</figcaption></figure>
-          <figure><img src="assets/${style.image}.jpg" alt="${escapeHtml(style.layout)}" width="1000" height="667" decoding="async"><figcaption>Bed layout</figcaption></figure>`}
+        : `<figure><img src="assets/${style.image}-wide.jpg" alt="${escapeHtml(style.name)} with air conditioning" width="880" height="536" decoding="async"><figcaption>Air-conditioned</figcaption></figure>
+          <figure><img src="assets/${style.image}.jpg" alt="${escapeHtml(style.layout)}" width="880" height="536" decoding="async"><figcaption>Fan-cooled</figcaption></figure>`}
     </div>
     <section class="album-details" aria-label="Accommodation details">
       ${room ? `<p class="room-profile-name">${escapeHtml(room.name)} · Room ${escapeHtml(room.id)}</p>` : ""}

@@ -171,13 +171,13 @@
   overflow: hidden;
   padding: clamp(24px,3.1vw,56px);
 }
-.auth-layout .auth-image > img {
+.auth-layout .auth-image img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 69% center;
+  object-position: center 60%;
 }
 .auth-layout .auth-image::before {
   z-index: 1;
@@ -381,8 +381,9 @@
   .operations-view .card-heading { padding: 15px; }
   .operations-view .filter-tabs button { font-size: .78rem; min-height: 44px; padding: 8px 12px; }
   .auth-layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding: 0; }
+  .auth-layout .auth-image::before { background:linear-gradient(100deg,#022137aa,transparent 90%); }
   .auth-layout .auth-image { min-height: clamp(132px,18svh,192px); border-radius: 0; padding: 19px 5vw; }
-  .auth-layout .auth-image > img { object-position: 58% 42%; }
+  .auth-layout .auth-image img { object-position: center 55%; }
   .auth-layout .auth-panel { padding: 6px max(6vw,18px) 18px; }
   .auth-layout .auth-form-wrap { align-self: start; margin-block: 0; padding-top: 16px; }
   .auth-form-wrap h1 { font-size: clamp(2.55rem,9vw,3.55rem); }

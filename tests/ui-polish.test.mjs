@@ -93,3 +93,34 @@ test("guest and staff shortcuts respect the account role", () => {
   assert.doesNotMatch(header("Admin"),/data-action="dining-list"/);
   assert.doesNotMatch(guestHeader({themeButton:""}),/quick-menu/);
 });
+
+test("all coastal image sizes ship with the website", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const asset = file => readFile(new URL("../public/assets/" + file, import.meta.url));
+  const files = ["arrival.jpg", "arrival-mobile.jpg", "grounds.webp"];
+  for (const slide of ["resort", "reception", "pool"]) {
+    for (const variant of ["wide", "1280", "portrait"]) files.push(`guest-slides/${slide}-${variant}.jpg`);
+  }
+  const places = ["map-reception", "map-restaurant", "map-shop", "map-bar", "pool"];
+  for (const room of ["single", "double", "family", "company"]) {
+    places.push(`room-views/${room}-ac`, `room-views/${room}-fan`);
+  }
+  for (const name of places) {
+    for (const size of ["", "-480", "-960"]) files.push(name + size + ".jpg");
+  }
+  for (const file of files) {
+    const bytes = await asset(file);
+    assert.ok(file.endsWith(".webp") ? bytes.toString("ascii", 8, 12) === "WEBP" : bytes.readUInt16BE(0) === 0xffd8, file);
+  }
+});
+
+test("map destinations stay on the illustrated grounds and have distinct coordinates", async () => {
+  const { MAP_PLACES, renderResortMap } = await import("../public/js/resort-map.js");
+  assert.match(renderResortMap(), /src="assets\/grounds.webp"/);
+  const points = new Set();
+  for (const { x, y, name } of MAP_PLACES) {
+    assert.ok(x > 0 && x < 100 && y > 0 && y < 100, name);
+    points.add(x + "," + y);
+  }
+  assert.equal(points.size, MAP_PLACES.length);
+});
