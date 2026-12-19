@@ -312,3 +312,17 @@ test("end-to-end API covers staff edit/reset, profile edit, walk-in dining, disc
   assert.equal(filteredAudit.status, 200);
   assert.ok(filteredAudit.data.events.some((ev) => ev.action === "Reset account password"));
 });
+
+test("a guest who pays the entire discounted total can check in, including legacy stays", () => {
+  const state = seedState();
+  const stay = rules.createReservation(state, { ...baseDraft, departure:nights(1) });
+  rules.addDiscount(state,stay.id,{label:"Manager adjustment",amount:2000});
+  assert.equal(stay.deposit,800);
+  assert.equal(work.previewStayChange(state,stay,{roomId:stay.roomId, arrival:day, departure:nights(1)}).deposit,800);
+  rules.recordPayment(state,stay.id,800,"Cash");
+  assert.equal(stay.status,"Confirmed");
+  Object.assign(stay,{status:"Pending deposit",deposit:1400});
+  work.applyHoldExpiry(state);
+  rules.checkIn(state,stay.id);
+  assert.equal(stay.status,"Checked in");
+});

@@ -320,7 +320,8 @@ export function addDiscount(
     date,
   };
   r.discounts.push(discount);
-  if (r.status === "Pending deposit" && paid(r) >= Math.min(r.deposit, total(r)))
+  if (r.status === "Pending deposit") r.deposit = Math.min(r.deposit, total(r));
+  if (r.status === "Pending deposit" && paid(r) >= r.deposit)
     r.status = "Confirmed";
   return discount;
 }

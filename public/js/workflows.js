@@ -24,6 +24,11 @@ export function expiryOf(reservation) {
 export function applyHoldExpiry(state, now = Date.now()) {
   const reviewing = new Set((state.paymentRequests || []).filter(p => p.status === "Pending").map(p => p.reservationId));
   for (const reservation of state.reservations) {
+    // Repair open discounted bookings saved before the revised deposit cap.
+    if (reservation.status === "Pending deposit" && reservation.discounts?.length) {
+      reservation.deposit = Math.min(reservation.deposit, total(reservation));
+      if (paid(reservation) >= reservation.deposit) reservation.status = "Confirmed";
+    }
     if (reservation.status === "Pending deposit" && !paid(reservation) && !reviewing.has(reservation.id) &&
         expiryOf(reservation) <= now) {
       reservation.status = "Expired";
@@ -76,6 +81,7 @@ export function previewStayChange(state, reservation, input, now = today()) {
     throw Error("That room overlaps another booking or is out of service.");
   const amountPaid = paid(reservation);
   const nextTotal = Math.max(0, round(pricing.accommodation + total(reservation) - reservation.accommodation));
+  pricing.deposit = Math.min(pricing.deposit, nextTotal);
   if (amountPaid > nextTotal) throw Error("That change would leave an overpayment. Review it with reception before proceeding.");
   return { ...pricing, roomId: room.id, arrival, departure, rate, addons, useRoomRate, total: nextTotal, previousTotal: total(reservation),
     paid: amountPaid, balance: round(nextTotal - amountPaid), revision: reservation.revision || 0 };
@@ -100,6 +106,11 @@ export function applyStayChange(state, reservation, input) {
   });
   if (reservation.status !== "Checked in") {
     reservation.status = paid(reservation) >= reservation.deposit ? "Confirmed" : "Pending deposit";
+    // Repair open discounted bookings saved before the revised deposit cap.
+    if (reservation.status === "Pending deposit" && reservation.discounts?.length) {
+      reservation.deposit = Math.min(reservation.deposit, total(reservation));
+      if (paid(reservation) >= reservation.deposit) reservation.status = "Confirmed";
+    }
     if (reservation.status === "Pending deposit" && !paid(reservation)) stampDepositDeadline(reservation);
   }
   return reservation;
